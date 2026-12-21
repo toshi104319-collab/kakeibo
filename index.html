@@ -41,6 +41,7 @@ td,th{border-bottom:1px solid var(--line);padding:4px;text-align:left}
 .menu button{display:block;width:100%;text-align:left;border:0;font-weight:normal;padding:8px 8px 8px 36px}
 .menu button[aria-current=true]{background:var(--a)}
 .row button{white-space:nowrap;min-width:40px}
+.total{display:flex;justify-content:space-between;flex-wrap:wrap;padding:8px;margin-top:auto;border-top:3px double var(--ink);font-weight:bold}
 .neg{color:var(--red)}
 #msg{color:var(--red);min-height:1.6em;margin:6px 0 0}
 </style>
@@ -49,6 +50,7 @@ td,th{border-bottom:1px solid var(--line);padding:4px;text-align:left}
 <main>
 <h1>複式家計簿</h1>
 <p><button id="install" hidden>アプリをインストール</button></p>
+<p><button id="login" hidden>Googleでログイン</button> <small id="sync" role="status"></small></p>
 <label>表示する月<input type="month" id="month"></label>
 
 <section>
@@ -67,7 +69,7 @@ td,th{border-bottom:1px solid var(--line);padding:4px;text-align:left}
 </section>
 
 <section><h2>貸借対照表(BS) <small id="bsd"></small></h2><div class="bs" id="bs"></div></section>
-<section><h2>損益計算書(PL) <small id="pld"></small></h2><table id="pl"></table></section>
+<section><h2>損益計算書(PL) <small id="pld"></small></h2><div class="bs" id="pl"></div></section>
 <section><h2>仕訳帳</h2><div class="scroll"><table id="journal"></table></div></section>
 
 <section>
@@ -90,6 +92,45 @@ let canSave = true;
 try { const s = localStorage.getItem(KEY); if (s) data = JSON.parse(s); }
 catch { canSave = false; }
 
+// 端末間で統合できるように、記帳にIDを付ける(古いデータは内容から決める)
+function normalize(d) {
+  const seen = {};
+  for (const e of d.entries) if (!e.id) {
+    const k = [e.date,e.dr,e.cr,e.amount,e.memo,e.item].join('|');
+    e.id = `old|${k}|${seen[k] = (seen[k] || 0) + 1}`;
+  }
+  d.deleted ||= [];
+  return d;
+}
+normalize(data);
+const byId = (a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+const monthOf = e => e.date.slice(0,7);
+const keys = () => ['accounts', ...new Set([...data.entries.map(monthOf), ...data.deleted.map(x => x.m)])];
+function part(key) {
+  if (key === 'accounts') return JSON.stringify([...data.accounts].sort((a,b) => a.name < b.name ? -1 : 1));
+  return JSON.stringify({entries:data.entries.filter(e => monthOf(e) === key).sort(byId), deleted:data.deleted.filter(x => x.m === key).sort(byId)});
+}
+function mergeData(accounts, entries, deleted) {
+  for (const a of accounts) {
+    const i = data.accounts.findIndex(x => x.name === a.name);
+    if (i < 0) data.accounts.push(a);
+    else if ((a.at || 0) > (data.accounts[i].at || 0)) data.accounts[i] = a;
+  }
+  const gone = new Set(data.deleted.map(x => x.id));
+  for (const x of deleted) if (!gone.has(x.id)) { gone.add(x.id); data.deleted.push(x); }
+  const have = new Set(data.entries.map(e => e.id));
+  data.entries = [...data.entries, ...entries.filter(e => !have.has(e.id))].filter(e => !gone.has(e.id));
+}
+function persist() {
+  try { if (!canSave) throw 0; localStorage.setItem(KEY, JSON.stringify(data)); return true; }
+  catch { return false; }
+}
+window.kakeibo = { keys, part, onChange() {}, merge(key, json) {
+  const before = JSON.stringify(data), v = JSON.parse(json);
+  if (key === 'accounts') mergeData(v, [], []); else mergeData([], v.entries, v.deleted);
+  if (JSON.stringify(data) !== before) { persist(); setKind(); render(); }
+}};
+
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const yen = v => `<span class="${v<0?'neg':''}">${v.toLocaleString('ja-JP')}円</span>`;
 const typeOf = n => data.accounts.find(a => a.name === n)?.type;
@@ -97,8 +138,9 @@ const names = t => data.accounts.filter(a => t.includes(a.type)).map(a => a.name
 const today = new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 
 function save() {
-  try { if (!canSave) throw 0; localStorage.setItem(KEY, JSON.stringify(data)); $('msg').textContent = ''; }
-  catch { $('msg').textContent = 'このブラウザには保存できません。バックアップを保存してください。'; }
+  if (canSave) setTimeout(() => window.onLocalSave?.());
+  $('msg').textContent = persist() ? '' : 'このブラウザには保存できません。バックアップを保存してください。';
+  window.kakeibo.onChange();
 }
 
 const typeLabel = {A:'資産',L:'負債',N:'純資産',R:'収益',E:'費用'};
@@ -136,7 +178,7 @@ function remove(id) {
   const i = data.accounts.findIndex(a => a.name === name);
   const used = data.entries.some(e => e.dr === name || e.cr === name);
   // 記帳で使った科目は、記録を残して選択肢からだけ消す
-  if (used) data.accounts[i].hidden = true; else data.accounts.splice(i,1);
+  Object.assign(data.accounts[i], {hidden:true, at:Date.now()});
   $('item').value = '';
   save(); setKind();
   if (canSave) $('msg').textContent = `「${name}」を削除しました。` + (used ? '過去の記録はBS/PLに残ります。' : '');
@@ -188,8 +230,12 @@ function render() {
   $('bs').innerHTML = `<div>${box('資産',assets,'a')}</div><div>${box('負債',debts,'l')}${box('純資産',capital,'n')}</div>`;
 
   const rev = list(month,'R',-1), exp = list(month,'E',1);
-  const head = (t,rows) => `<tr><th>${t}</th><th class="num">${yen(sum(rows))}</th></tr>`;
-  $('pl').innerHTML = head('収益',rev) + rowsHtml(rev) + head('費用',exp) + expHtml(exp, m) + head('当月の利益(収益 − 費用)', [['', sum(rev)-sum(exp)]]);
+  // 勘定式:左に費用、右に収益。利益か損失を足して左右の合計を一致させる
+  const gain = sum(rev) - sum(exp);
+  const part = (title, total, html, color) => `<div class="box" style="background:var(--${color})"><b><span>${title}</span>${yen(total)}</b><table>${html}</table></div>`;
+  const side = html => `<div>${html}<div class="total"><span>合計</span>${yen(Math.max(sum(rev), sum(exp)))}</div></div>`;
+  $('pl').innerHTML = side(part('費用', sum(exp), expHtml(exp, m), 'l') + (gain > 0 ? part('当月の利益', gain, '', 'n') : ''))
+    + side(part('収益', sum(rev), rowsHtml(rev), 'a') + (gain < 0 ? part('当月の損失', -gain, '', 'n') : ''));
 
   $('bsd').textContent = `${m} 末時点`;
   $('pld').textContent = m;
@@ -223,6 +269,7 @@ $('form').onsubmit = ev => {
   if (!e.dr || !e.cr) return $('msg').textContent = '科目がありません。「科目の追加とデータ」で追加してください。';
   if (expenseSide()) e.item = $('item').value.trim();
   if (e.dr === e.cr) return $('msg').textContent = '異なる科目を選んでください。';
+  e.id = crypto.randomUUID();
   data.entries.push(e);
   $('month').value = e.date.slice(0,7);
   $('amount').value = $('memo').value = $('item').value = '';
@@ -232,14 +279,17 @@ $('journal').onclick = ev => {
   const i = ev.target.dataset.i;
   if (i === undefined) return;
   if (ev.target.textContent === '削除') return ev.target.textContent = '本当に削除';
-  data.entries.splice(Number(i),1); save(); setItems(); render();
+  const [x] = data.entries.splice(Number(i),1);
+  data.deleted.push({id:x.id, m:monthOf(x)}); save(); setItems(); render();
 };
 $('acc').onsubmit = ev => {
   ev.preventDefault();
   const name = $('name').value.trim();
   const old = data.accounts.find(a => a.name === name);
-  if (!name || (old && (!old.hidden || old.type !== $('type').value))) return $('msg').textContent = 'その科目名はすでにあるか、空欄です。';
-  if (old) delete old.hidden; else data.accounts.push({name, type:$('type').value});
+  const used = data.entries.some(e => e.dr === name || e.cr === name);
+  if (!name || (old && (!old.hidden || (used && old.type !== $('type').value)))) return $('msg').textContent = 'その科目名はすでにあるか、空欄です。';
+  if (old) Object.assign(old, {type:$('type').value, hidden:false, at:Date.now()});
+  else data.accounts.push({name, type:$('type').value, at:Date.now()});
   ev.target.reset(); save(); setKind();
 };
 $('export').onclick = () => {
@@ -252,7 +302,12 @@ $('import').onchange = async ev => {
   try {
     const d = JSON.parse(await ev.target.files[0].text());
     if (!Array.isArray(d.accounts) || !Array.isArray(d.entries)) throw 0;
-    data = d; canSave = true; save(); setKind(); render();
+    normalize(d);
+    // 削除済みの記帳を復元する場合は新しいIDにする
+    const gone = new Set(data.deleted.map(x => x.id));
+    for (const e of d.entries) if (gone.has(e.id)) e.id = crypto.randomUUID();
+    mergeData(d.accounts, d.entries, d.deleted);
+    canSave = true; save(); setKind(); render();
   } catch { $('msg').textContent = 'このファイルは読み込めませんでした。'; }
 };
 
@@ -266,5 +321,8 @@ window.addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); prom
 $('install').onclick = async () => { await prompter.prompt(); $('install').hidden = true; };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="sync.js"></script>
 </body>
 </html>
