@@ -1,4 +1,4 @@
-const CACHE = 'kakeibo-app-v7';
+const CACHE = 'kakeibo-app-v8';
 const FILES = ['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','sync.js','config.js'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 // 通信できれば最新版、オフラインなら保存済みを使う

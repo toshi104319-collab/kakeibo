@@ -34,12 +34,7 @@ td,th{border-bottom:1px solid var(--line);padding:4px;text-align:left}
 .pick{font-size:12px}
 .row{display:flex;gap:4px;font-size:15px}
 .row{align-items:flex-start}
-.menu{flex:1;min-width:0;border:1px solid var(--line);border-radius:4px}
-.menu summary{cursor:pointer;padding:8px}
-.menu details{border-top:1px solid var(--line)}
-.menu details summary{padding-left:16px;font-weight:bold}
-.menu button{display:block;width:100%;text-align:left;border:0;font-weight:normal;padding:8px 8px 8px 36px}
-.menu button[aria-current=true]{background:var(--a)}
+.row select{flex:1;min-width:0}
 .row button{white-space:nowrap;min-width:40px}
 .total{display:flex;justify-content:space-between;flex-wrap:wrap;padding:8px;margin-top:auto;border-top:3px double var(--ink);font-weight:bold}
 .neg{color:var(--red)}
@@ -57,8 +52,8 @@ td,th{border-bottom:1px solid var(--line);padding:4px;text-align:left}
 <h2>記帳する</h2>
 <form id="form" class="form">
 <label>日付<input type="date" id="date" required></label>
-<div class="pick"><span>借方</span><span class="row"><select id="dr" hidden></select><details class="menu" id="drM"></details><button type="button" id="drX">×</button></span></div>
-<div class="pick"><span>貸方</span><span class="row"><select id="cr" hidden></select><details class="menu" id="crM"></details><button type="button" id="crX">×</button></span></div>
+<div class="pick"><span>借方</span><span class="row"><select id="dr"></select><button type="button" id="drX">×</button></span></div>
+<div class="pick"><span>貸方</span><span class="row"><select id="cr"></select><button type="button" id="crX">×</button></span></div>
 <label id="itemBox">具体的な内容<input id="item" list="items" placeholder="例:ラーメン代" autocomplete="off"><datalist id="items"></datalist></label>
 <label>金額(円)<input type="number" id="amount" min="1" step="1" required></label>
 <label>メモ<input id="memo"></label>
@@ -149,17 +144,7 @@ function fill(id, initial) {
   const current = $(id).value || initial;
   $(id).innerHTML = Object.entries(typeLabel).map(([t,label]) => `<optgroup label="${label}">${list.filter(a => a.type === t).map(a => `<option>${esc(a.name)}</option>`).join('')}</optgroup>`).join('');
   if (list.some(a => a.name === current)) $(id).value = current;
-  drawMenu(id);
   resetX(id);
-}
-// 区分を押すと中の科目が開くメニュー
-function drawMenu(id) {
-  const value = $(id).value;
-  $(id + 'M').open = false;
-  $(id + 'M').innerHTML = `<summary>${esc(value || '選んでください')}</summary>` + Object.entries(typeLabel).map(([t,label]) => {
-    const items = data.accounts.filter(a => a.type === t && !a.hidden).map(a => `<button type="button" data-name="${esc(a.name)}" aria-current="${a.name === value}">${esc(a.name)}</button>`).join('');
-    return `<details name="${id}-type"><summary>${label}</summary>${items || '<button type="button" disabled>科目がありません</button>'}</details>`;
-  }).join('');
 }
 function resetX(id) {
   const b = $(id + 'X'), name = $(id).value;
@@ -248,18 +233,6 @@ function render() {
 
 $('dr').onchange = () => { $('item').value = $('msg').textContent = ''; setItems(); resetX('dr'); };
 $('cr').onchange = () => { $('item').value = $('msg').textContent = ''; setItems(); resetX('cr'); };
-for (const id of ['dr','cr']) $(id + 'M').onclick = ev => {
-  const name = ev.target.dataset.name;
-  if (name === undefined) return;
-  $(id).value = name;
-  drawMenu(id);
-  $(id).onchange();
-};
-// メニューの外を押したら閉じる
-document.addEventListener('click', ev => {
-  if (!ev.target.isConnected) return;
-  for (const m of document.querySelectorAll('.menu')) if (!m.contains(ev.target)) m.open = false;
-});
 $('drX').onclick = () => remove('dr');
 $('crX').onclick = () => remove('cr');
 $('month').onchange = render;
