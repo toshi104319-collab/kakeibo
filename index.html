@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>複式家計簿</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#17324d">
+<style>
+:root{--bg:#eef4f1;--paper:#fff;--ink:#17324d;--line:#b9d3c8;--a:#cfe8dc;--l:#f6d9d5;--n:#d8e3f5;--red:#b3362d;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#101c24;--paper:#172833;--ink:#e4eef0;--line:#35525a;--a:#214d40;--l:#5a3032;--n:#2a4064;--red:#ff9187;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:760px;margin:auto;padding:16px}
+h1{font-size:22px;margin:4px 0 12px}
+h2{font-size:16px;margin:24px 0 8px;border-bottom:3px double var(--line)}
+section{background:var(--paper);border:1px solid var(--line);padding:0 14px 14px;margin-bottom:14px}
+input,select,button{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:7px;min-width:0}
+button{cursor:pointer;font-weight:bold}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+label{font-size:12px;display:grid}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid var(--line);padding:4px;text-align:left}
+.num{text-align:right;white-space:nowrap}
+.bs{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--ink)}
+.bs>div+div{border-left:2px solid var(--ink)}
+.bs>div{display:flex;flex-direction:column}
+.box{padding:8px;flex-grow:1}
+.box b{display:flex;justify-content:space-between;flex-wrap:wrap}
+.scroll{overflow-x:auto}
+[hidden]{display:none!important}
+.sub td{font-size:13px;padding-left:22px}
+.pick{font-size:12px}
+.row{display:flex;gap:4px;font-size:15px}
+.row{align-items:flex-start}
+.menu{flex:1;min-width:0;border:1px solid var(--line);border-radius:4px}
+.menu summary{cursor:pointer;padding:8px}
+.menu details{border-top:1px solid var(--line)}
+.menu details summary{padding-left:16px;font-weight:bold}
+.menu button{display:block;width:100%;text-align:left;border:0;font-weight:normal;padding:8px 8px 8px 36px}
+.menu button[aria-current=true]{background:var(--a)}
+.row button{white-space:nowrap;min-width:40px}
+.neg{color:var(--red)}
+#msg{color:var(--red);min-height:1.6em;margin:6px 0 0}
+</style>
+</head>
+<body>
+<main>
+<h1>複式家計簿</h1>
+<p><button id="install" hidden>アプリをインストール</button></p>
+<label>表示する月<input type="month" id="month"></label>
+
+<section>
+<h2>記帳する</h2>
+<form id="form" class="form">
+<label>日付<input type="date" id="date" required></label>
+<div class="pick"><span>借方</span><span class="row"><select id="dr" hidden></select><details class="menu" id="drM"></details><button type="button" id="drX">×</button></span></div>
+<div class="pick"><span>貸方</span><span class="row"><select id="cr" hidden></select><details class="menu" id="crM"></details><button type="button" id="crX">×</button></span></div>
+<label id="itemBox">具体的な内容<input id="item" list="items" placeholder="例:ラーメン代" autocomplete="off"><datalist id="items"></datalist></label>
+<label>金額(円)<input type="number" id="amount" min="1" step="1" required></label>
+<label>メモ<input id="memo"></label>
+<button>記帳する</button>
+</form>
+<p id="msg" role="status"></p>
+<small>支出は借方に費用、貸方に支払元。収入は借方に入金先、貸方に収益。取り消しは借方と貸方を逆にします。開始残高の相手は元入金です。</small>
+</section>
+
+<section><h2>貸借対照表(BS) <small id="bsd"></small></h2><div class="bs" id="bs"></div></section>
+<section><h2>損益計算書(PL) <small id="pld"></small></h2><table id="pl"></table></section>
+<section><h2>仕訳帳</h2><div class="scroll"><table id="journal"></table></div></section>
+
+<section>
+<h2>科目の追加とデータ</h2>
+<form id="acc" class="form">
+<label>科目名<input id="name" required></label>
+<label>区分<select id="type"><option value="A">資産</option><option value="L">負債</option><option value="R">収益</option><option value="E">費用(支出グループ)</option></select></label>
+<button>科目を追加</button>
+</form>
+<p><button id="export">バックアップを保存</button>
+<label>バックアップから復元<input type="file" id="import" accept=".json"></label></p>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'kakeibo-v1';
+const defaults = {A:['現金','普通預金','電子マネー','投資'],L:['クレジットカード','ローン'],N:['元入金'],R:['給与','その他収入'],E:['食費','住居費','水道光熱費','通信費','交通費','日用品','娯楽費','その他支出']};
+let data = {accounts:Object.entries(defaults).flatMap(([t,ns])=>ns.map(n=>({name:n,type:t}))),entries:[]};
+let canSave = true;
+try { const s = localStorage.getItem(KEY); if (s) data = JSON.parse(s); }
+catch { canSave = false; }
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const yen = v => `<span class="${v<0?'neg':''}">${v.toLocaleString('ja-JP')}円</span>`;
+const typeOf = n => data.accounts.find(a => a.name === n)?.type;
+const names = t => data.accounts.filter(a => t.includes(a.type)).map(a => a.name);
+const today = new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+
+function save() {
+  try { if (!canSave) throw 0; localStorage.setItem(KEY, JSON.stringify(data)); $('msg').textContent = ''; }
+  catch { $('msg').textContent = 'このブラウザには保存できません。バックアップを保存してください。'; }
+}
+
+const typeLabel = {A:'資産',L:'負債',N:'純資産',R:'収益',E:'費用'};
+function fill(id, initial) {
+  const list = data.accounts.filter(a => !a.hidden);
+  const current = $(id).value || initial;
+  $(id).innerHTML = Object.entries(typeLabel).map(([t,label]) => `<optgroup label="${label}">${list.filter(a => a.type === t).map(a => `<option>${esc(a.name)}</option>`).join('')}</optgroup>`).join('');
+  if (list.some(a => a.name === current)) $(id).value = current;
+  drawMenu(id);
+  resetX(id);
+}
+// 区分を押すと中の科目が開くメニュー
+function drawMenu(id) {
+  const value = $(id).value;
+  $(id + 'M').open = false;
+  $(id + 'M').innerHTML = `<summary>${esc(value || '選んでください')}</summary>` + Object.entries(typeLabel).map(([t,label]) => {
+    const items = data.accounts.filter(a => a.type === t && !a.hidden).map(a => `<button type="button" data-name="${esc(a.name)}" aria-current="${a.name === value}">${esc(a.name)}</button>`).join('');
+    return `<details name="${id}-type"><summary>${label}</summary>${items || '<button type="button" disabled>科目がありません</button>'}</details>`;
+  }).join('');
+}
+function resetX(id) {
+  const b = $(id + 'X'), name = $(id).value;
+  b.textContent = '×';
+  b.hidden = !name || typeOf(name) === 'N';
+  b.setAttribute('aria-label', name + 'を削除');
+}
+// 1回目は確認、2回目で削除(ダイアログは使わない)
+function remove(id) {
+  const b = $(id + 'X'), name = $(id).value;
+  if (b.textContent === '×') {
+    b.textContent = '削除する';
+    $('msg').textContent = `「${name}」を削除する場合は「削除する」を押してください。`;
+    return;
+  }
+  const i = data.accounts.findIndex(a => a.name === name);
+  const used = data.entries.some(e => e.dr === name || e.cr === name);
+  // 記帳で使った科目は、記録を残して選択肢からだけ消す
+  if (used) data.accounts[i].hidden = true; else data.accounts.splice(i,1);
+  $('item').value = '';
+  save(); setKind();
+  if (canSave) $('msg').textContent = `「${name}」を削除しました。` + (used ? '過去の記録はBS/PLに残ります。' : '');
+}
+function setKind() {
+  fill('dr', '食費'); fill('cr', '現金');
+  setItems();
+}
+// 借方か貸方が費用のとき、内容を入力できる
+const expenseSide = () => [$('dr').value, $('cr').value].find(n => typeOf(n) === 'E');
+function setItems() {
+  const name = expenseSide();
+  $('itemBox').hidden = !name;
+  const used = new Set(data.entries.filter(e => (e.dr === name || e.cr === name) && e.item).map(e => e.item));
+  $('items').innerHTML = [...used].map(n => `<option value="${esc(n)}"></option>`).join('');
+}
+// 支出グループの下に内訳を並べる
+function expHtml(rows, m) {
+  return rows.map(row => {
+    const t = new Map();
+    for (const e of data.entries.filter(e => e.date.startsWith(m))) {
+      const v = e.dr === row[0] ? e.amount : e.cr === row[0] ? -e.amount : 0;
+      if (v) t.set(e.item || '内訳なし', (t.get(e.item || '内訳なし') || 0) + v);
+    }
+    return rowsHtml([row]) + [...t].map(([n,v]) => `<tr class="sub"><td>${esc(n)}</td><td class="num">${yen(v)}</td></tr>`).join('');
+  }).join('');
+}
+function totals(filter) {
+  const t = {};
+  for (const e of data.entries.filter(filter)) {
+    t[e.dr] = (t[e.dr] || 0) + e.amount;
+    t[e.cr] = (t[e.cr] || 0) - e.amount;
+  }
+  return t;
+}
+const list = (t, type, sign) => names(type).map(n => [n, sign*(t[n]||0)]).filter(r => r[1]);
+const sum = rows => rows.reduce((s,r) => s + r[1], 0);
+const rowsHtml = rows => rows.map(([n,v]) => `<tr><td>${esc(n)}</td><td class="num">${yen(v)}</td></tr>`).join('');
+
+function render() {
+  const m = $('month').value;
+  const cum = totals(e => e.date.slice(0,7) <= m);
+  const month = totals(e => e.date.slice(0,7) === m);
+
+  const assets = list(cum,'A',1), debts = list(cum,'L',-1), capital = list(cum,'N',-1);
+  const profit = -sum(list(cum,'RE',1));
+  if (profit) capital.push(['累積の利益', profit]);
+  const box = (title, rows, color) => `<div class="box" style="background:var(--${color});flex-grow:${Math.max(sum(rows),1)}"><b><span>${title}</span>${yen(sum(rows))}</b><table>${rowsHtml(rows)}</table></div>`;
+  $('bs').innerHTML = `<div>${box('資産',assets,'a')}</div><div>${box('負債',debts,'l')}${box('純資産',capital,'n')}</div>`;
+
+  const rev = list(month,'R',-1), exp = list(month,'E',1);
+  const head = (t,rows) => `<tr><th>${t}</th><th class="num">${yen(sum(rows))}</th></tr>`;
+  $('pl').innerHTML = head('収益',rev) + rowsHtml(rev) + head('費用',exp) + expHtml(exp, m) + head('当月の利益(収益 − 費用)', [['', sum(rev)-sum(exp)]]);
+
+  $('bsd').textContent = `${m} 末時点`;
+  $('pld').textContent = m;
+  const es = data.entries.map((e,i) => [e,i]).filter(([e]) => e.date.startsWith(m)).sort((a,b) => b[0].date.localeCompare(a[0].date));
+  $('journal').innerHTML = es.length
+    ? '<tr><th>日付</th><th>借方</th><th>貸方</th><th class="num">金額</th></tr>' + es.map(([e,i]) =>
+      `<tr><td>${esc(e.date.slice(5))}</td><td>${esc(e.dr)}${e.item ? ':' + esc(e.item) : ''}<br><small>${esc(e.memo)}</small></td><td>${esc(e.cr)}</td><td class="num">${yen(e.amount)}<br><button data-i="${i}">削除</button></td></tr>`).join('')
+    : '<tr><td>この月の記帳はまだありません。まず現金や預金の開始残高を、貸方「元入金」で登録しましょう。</td></tr>';
+}
+
+$('dr').onchange = () => { $('item').value = $('msg').textContent = ''; setItems(); resetX('dr'); };
+$('cr').onchange = () => { $('item').value = $('msg').textContent = ''; setItems(); resetX('cr'); };
+for (const id of ['dr','cr']) $(id + 'M').onclick = ev => {
+  const name = ev.target.dataset.name;
+  if (name === undefined) return;
+  $(id).value = name;
+  drawMenu(id);
+  $(id).onchange();
+};
+// メニューの外を押したら閉じる
+document.addEventListener('click', ev => {
+  if (!ev.target.isConnected) return;
+  for (const m of document.querySelectorAll('.menu')) if (!m.contains(ev.target)) m.open = false;
+});
+$('drX').onclick = () => remove('dr');
+$('crX').onclick = () => remove('cr');
+$('month').onchange = render;
+$('form').onsubmit = ev => {
+  ev.preventDefault();
+  const e = {date:$('date').value, dr:$('dr').value, cr:$('cr').value, amount:Number($('amount').value), memo:$('memo').value};
+  if (!e.dr || !e.cr) return $('msg').textContent = '科目がありません。「科目の追加とデータ」で追加してください。';
+  if (expenseSide()) e.item = $('item').value.trim();
+  if (e.dr === e.cr) return $('msg').textContent = '異なる科目を選んでください。';
+  data.entries.push(e);
+  $('month').value = e.date.slice(0,7);
+  $('amount').value = $('memo').value = $('item').value = '';
+  save(); setItems(); render();
+};
+$('journal').onclick = ev => {
+  const i = ev.target.dataset.i;
+  if (i === undefined) return;
+  if (ev.target.textContent === '削除') return ev.target.textContent = '本当に削除';
+  data.entries.splice(Number(i),1); save(); setItems(); render();
+};
+$('acc').onsubmit = ev => {
+  ev.preventDefault();
+  const name = $('name').value.trim();
+  const old = data.accounts.find(a => a.name === name);
+  if (!name || (old && (!old.hidden || old.type !== $('type').value))) return $('msg').textContent = 'その科目名はすでにあるか、空欄です。';
+  if (old) delete old.hidden; else data.accounts.push({name, type:$('type').value});
+  ev.target.reset(); save(); setKind();
+};
+$('export').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], {type:'application/json'}));
+  a.download = `kakeibo-${today}.json`;
+  a.click();
+};
+$('import').onchange = async ev => {
+  try {
+    const d = JSON.parse(await ev.target.files[0].text());
+    if (!Array.isArray(d.accounts) || !Array.isArray(d.entries)) throw 0;
+    data = d; canSave = true; save(); setKind(); render();
+  } catch { $('msg').textContent = 'このファイルは読み込めませんでした。'; }
+};
+
+$('date').value = today;
+$('month').value = today.slice(0,7);
+setKind(); render();
+
+// インストール対応
+let prompter;
+window.addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); prompter = ev; $('install').hidden = false; });
+$('install').onclick = async () => { await prompter.prompt(); $('install').hidden = true; };
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
