@@ -50,13 +50,17 @@ dialog{background:var(--paper);color:var(--ink);border:1px solid var(--line);max
 dialog img{max-width:100%;max-height:65vh;display:block;margin:auto}
 dialog::backdrop{background:#0008}
 .vbtn{display:flex;gap:8px;flex-wrap:wrap}
+.tools{display:flex;gap:8px}
+a.cam{color:inherit}
+.back{border:1px solid var(--line);border-radius:4px;padding:7px 12px;color:inherit;text-decoration:none;background:var(--paper);font-weight:bold}
 .neg{color:var(--red)}
 #msg{color:var(--red);min-height:1.6em;margin:6px 0 0}
 </style>
 </head>
 <body>
 <main>
-<div class="top"><h1>複式家計簿</h1><label class="cam" aria-label="レシートを撮影" title="レシートを撮影"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" id="shot" accept="image/*" capture="environment"></label></div>
+<div id="home">
+<div class="top"><h1>複式家計簿</h1><span class="tools"><a class="cam" href="#search" aria-label="検索" title="検索"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg></a><label class="cam" aria-label="レシートを撮影" title="レシートを撮影"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" id="shot" accept="image/*" capture="environment"></label></span></div>
 <p><button id="install" hidden>アプリをインストール</button></p>
 <p><button id="login" hidden>Googleでログイン</button> <small id="sync" role="status"></small></p>
 <label>表示する月<input type="month" id="month"></label>
@@ -96,6 +100,21 @@ dialog::backdrop{background:#0008}
 <p><button id="export">バックアップを保存</button>
 <label>バックアップから復元<input type="file" id="import" accept=".json"></label></p>
 </section>
+</div>
+
+<div id="searchPage" hidden>
+<div class="top"><h1>検索</h1><a href="#home" id="back" class="back">← 家計簿に戻る</a></div>
+<section>
+<h2>検索する</h2>
+<form id="sform" class="form">
+<label style="grid-column:1/-1">検索ワード(複数は空白かカンマで区切る)<input id="sq" placeholder="例:食費 / ラーメン クレープ" autocomplete="off"></label>
+<label>期間(から)<input type="month" id="sfrom"></label>
+<label>期間(まで)<input type="month" id="sto"></label>
+</form>
+<small>科目名とメモ(借方・貸方)の両方から探します。空白のままなら全期間が対象です。</small>
+</section>
+<div id="sres"></div>
+</div>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -230,6 +249,7 @@ const sum = rows => rows.reduce((s,r) => s + r[1], 0);
 const rowsHtml = rows => rows.map(([n,v]) => `<tr><td>${esc(n)}</td><td class="num">${yen(v)}</td></tr>`).join('');
 
 function render() {
+  if (!$('searchPage').hidden) renderSearch();
   const m = $('month').value;
   const cum = totals(e => e.date.slice(0,7) <= m);
   const month = totals(e => e.date.slice(0,7) === m);
@@ -314,6 +334,62 @@ $('import').onchange = async ev => {
 $('date').value = today;
 $('month').value = today.slice(0,7);
 setKind(); render();
+
+// 検索画面:#search で表示する別画面
+// 検索用:全角半角・大文字小文字に加え、カタカナをひらがなに揃える(ラーメン = らーめん)
+const fold = s => nm(s).toLowerCase().replace(/[\u30A1-\u30F6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const signed = (e, side) => (side === 'dr' ? 1 : -1) * ('AE'.includes(typeOf(e[side])) ? 1 : -1) * e.amount; // 科目が増えた方向をプラス
+// 検索ワードに当たる側(借方か貸方)を返す。両側なら費用・収益の側を優先する
+function matchSide(e, key) {
+  const note = fold(e.memo || '').includes(key);
+  const hit = sd => note || fold(e[sd]).includes(key) || fold(sd === 'dr' ? dm(e) : cm(e)).includes(key);
+  const sides = ['dr','cr'].filter(hit);
+  return sides.find(sd => 'ER'.includes(typeOf(e[sd]) || '-')) || sides[0];
+}
+function renderSearch() {
+  const terms = [], seen = new Set();
+  for (const raw of $('sq').value.split(/[\s,、，]+/)) {
+    const t = raw.replace(/[「」『』"]/g, '').trim(), k = fold(t);
+    if (k && !seen.has(k)) { seen.add(k); terms.push({t, k}); }
+  }
+  if (!terms.length) return $('sres').innerHTML = '<section><small>検索ワードを入力すると、合計と仕訳が表示されます。</small></section>';
+  const from = $('sfrom').value, to = $('sto').value;
+  const es = data.entries.filter(e => (!from || monthOf(e) >= from) && (!to || monthOf(e) <= to));
+  const hits = new Map(), per = [];
+  for (const {t, k} of terms) {
+    let n = 0, sum = 0;
+    for (const e of es) {
+      const sd = matchSide(e, k);
+      if (!sd) continue;
+      n++; sum += signed(e, sd);
+      if (!hits.has(e.id)) hits.set(e.id, {e, sd, words:[]});
+      hits.get(e.id).words.push(t);
+    }
+    per.push({t, n, sum});
+  }
+  const rows = [...hits.values()].sort((a,b) => b.e.date.localeCompare(a.e.date));
+  const total = rows.reduce((s,r) => s + signed(r.e, r.sd), 0);
+  $('sres').innerHTML = `<section><h2>合計</h2><table>
+    ${per.map(p => `<tr><td>「${esc(p.t)}」 <small>${p.n}件</small></td><td class="num">${yen(p.sum)}</td></tr>`).join('')}
+    <tr><th>合計 <small>${rows.length}件</small></th><th class="num">${yen(total)}</th></tr></table>
+    <small>金額は、その科目が増えた方向をプラスで表します(食費なら使った額、給与なら受け取った額)。借方と貸方が逆の記帳(取り消し)は差し引きされます。複数のワードに当たる記帳は、合計では1回だけ数えます。</small></section>
+    <section><h2>仕訳 <small>${rows.length}件</small></h2><div class="scroll"><table>
+    ${rows.length ? '<tr><th>日付</th><th>借方</th><th>貸方</th><th class="num">金額</th></tr>' + rows.map(({e,words}) =>
+      `<tr><td>${esc(e.date.slice(2))}</td><td>${esc(e.dr)}${dm(e) ? ':' + esc(dm(e)) : ''}${e.memo ? `<br><small>${esc(e.memo)}</small>` : ''}</td><td>${esc(e.cr)}${cm(e) ? ':' + esc(cm(e)) : ''}</td><td class="num">${yen(e.amount)}</td></tr>`).join('') : '<tr><td>当てはまる記帳はありません。</td></tr>'}
+    </table></div></section>`;
+}
+function route() {
+  const on = location.hash === '#search';
+  $('home').hidden = on; $('searchPage').hidden = !on;
+  if (on) { renderSearch(); window.scrollTo(0, 0); }
+}
+for (const id of ['sq','sfrom','sto']) $(id).oninput = renderSearch;
+$('sform').onsubmit = ev => ev.preventDefault();
+// 戻るボタン:ブラウザによって「#」だけの移動が効かないことがあるので、直接画面を切り替える
+$('back').onclick = ev => { ev.preventDefault(); history.pushState(null, '', location.pathname + location.search); route(); };
+window.addEventListener('hashchange', route);
+window.addEventListener('popstate', route);
+route();
 
 // インストール対応
 let prompter;
