@@ -50,6 +50,8 @@ dialog{background:var(--paper);color:var(--ink);border:1px solid var(--line);max
 dialog img{max-width:100%;max-height:65vh;display:block;margin:auto}
 dialog::backdrop{background:#0008}
 .vbtn{display:flex;gap:8px;flex-wrap:wrap}
+.shotbtn{position:relative;display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border:1px solid var(--line);border-radius:28px;background:var(--paper);font-weight:bold;cursor:pointer}
+.shotbtn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .tools{display:flex;gap:8px}
 a.cam{color:inherit}
 .back{border:1px solid var(--line);border-radius:4px;padding:7px 12px;color:inherit;text-decoration:none;background:var(--paper);font-weight:bold}
@@ -60,7 +62,7 @@ a.cam{color:inherit}
 <body>
 <main>
 <div id="home">
-<div class="top"><h1>複式家計簿</h1><span class="tools"><a class="cam" href="#search" aria-label="検索" title="検索"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg></a><label class="cam" aria-label="レシートを撮影" title="レシートを撮影"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" id="shot" accept="image/*" capture="environment"></label></span></div>
+<div class="top"><h1>複式家計簿</h1><span class="tools"><a class="cam" id="goSearch" href="#search" aria-label="検索" title="検索"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg></a><a class="cam" id="goPhotos" href="#photos" aria-label="レシート写真" title="レシート写真"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></a></span></div>
 <p><button id="install" hidden>アプリをインストール</button></p>
 <p><button id="login" hidden>Googleでログイン</button> <small id="sync" role="status"></small></p>
 <label>表示する月<input type="month" id="month"></label>
@@ -77,14 +79,6 @@ a.cam{color:inherit}
 <p id="msg" role="status"></p>
 <small>メモは借方・貸方のどちらにも付けられ、同じ科目で同じメモは同じ勘定として集計されます(全角半角や前後の空白は区別しません)。支出は借方に費用、貸方に支払元。収入は借方に入金先、貸方に収益。取り消しは借方と貸方を逆にします。開始残高の相手は元入金です。</small>
 </section>
-
-<section>
-<h2>レシート写真 <small id="pcount"></small></h2>
-<p><button type="button" id="psort"></button> <small id="pstatus" role="status"></small></p>
-<div id="photos" class="photos"></div>
-</section>
-<dialog id="viewer"><img id="vimg" alt="レシート"><p id="vinfo"></p>
-<div class="vbtn"><button type="button" id="vrec"></button><button type="button" id="vdel">削除</button><button type="button" id="vclose">閉じる</button></div></dialog>
 
 <section><h2>貸借対照表(BS) <small id="bsd"></small></h2><div class="bs" id="bs"></div></section>
 <section><h2>損益計算書(PL) <small id="pld"></small></h2><div class="bs" id="pl"></div></section>
@@ -103,7 +97,7 @@ a.cam{color:inherit}
 </div>
 
 <div id="searchPage" hidden>
-<div class="top"><h1>検索</h1><a href="#home" id="back" class="back">← 家計簿に戻る</a></div>
+<div class="top"><h1>検索</h1><a href="#home" class="back">← 家計簿に戻る</a></div>
 <section>
 <h2>検索する</h2>
 <form id="sform" class="form">
@@ -115,6 +109,19 @@ a.cam{color:inherit}
 </section>
 <div id="sres"></div>
 </div>
+
+<div id="photosPage" hidden>
+<div class="top"><h1>レシート写真</h1><a href="#home" class="back">← 家計簿に戻る</a></div>
+<section>
+<h2>撮影する</h2>
+<label class="shotbtn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg> カメラを起動<input type="file" id="shot" accept="image/*" capture="environment"></label>
+<p><small id="pstatus" role="status"></small></p>
+</section>
+<section><h2>未記録の写真 <small id="pcount"></small></h2><div id="photosNew" class="photos"></div></section>
+<section><h2>記録済みの写真 <small id="pdcount"></small></h2><div id="photosDone" class="photos"></div></section>
+</div>
+<dialog id="viewer"><img id="vimg" alt="レシート"><p id="vinfo"></p>
+<div class="vbtn"><button type="button" id="vrec"></button><button type="button" id="vdel">削除</button><button type="button" id="vclose">閉じる</button></div></dialog>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -379,14 +386,18 @@ function renderSearch() {
     </table></div></section>`;
 }
 function route() {
-  const on = location.hash === '#search';
-  $('home').hidden = on; $('searchPage').hidden = !on;
-  if (on) { renderSearch(); window.scrollTo(0, 0); }
+  const h = location.hash;
+  $('home').hidden = h === '#search' || h === '#photos';
+  $('searchPage').hidden = h !== '#search';
+  $('photosPage').hidden = h !== '#photos';
+  if (h === '#search') renderSearch();
+  if (h === '#search' || h === '#photos') window.scrollTo(0, 0);
 }
 for (const id of ['sq','sfrom','sto']) $(id).oninput = renderSearch;
 $('sform').onsubmit = ev => ev.preventDefault();
-// 戻るボタン:ブラウザによって「#」だけの移動が効かないことがあるので、直接画面を切り替える
-$('back').onclick = ev => { ev.preventDefault(); history.pushState(null, '', location.pathname + location.search); route(); };
+// 画面の切り替え:hashchangeが届かない環境(プレビューなど)でも動くよう、直接route()も呼ぶ
+for (const b of document.querySelectorAll('.back')) b.onclick = ev => { ev.preventDefault(); location.hash = ''; route(); };
+for (const id of ['goSearch','goPhotos']) $(id).onclick = () => setTimeout(route, 0);
 window.addEventListener('hashchange', route);
 window.addEventListener('popstate', route);
 route();
