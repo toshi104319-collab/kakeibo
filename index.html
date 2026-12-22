@@ -34,16 +34,29 @@ td,th{border-bottom:1px solid var(--line);padding:4px;text-align:left}
 .pick{font-size:12px}
 .row{display:flex;gap:4px;font-size:15px}
 .row{align-items:flex-start}
+.pick input{width:100%;margin-top:4px}
 .row select{flex:1;min-width:0}
 .row button{white-space:nowrap;min-width:40px}
 .total{display:flex;justify-content:space-between;flex-wrap:wrap;padding:8px;margin-top:auto;border-top:3px double var(--ink);font-weight:bold}
+.top{display:flex;justify-content:space-between;align-items:center}
+.cam{position:relative;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:var(--paper);cursor:pointer}
+.cam input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:8px}
+.ph{position:relative;padding:0;aspect-ratio:3/4;overflow:hidden;display:grid;place-items:center}
+.ph img{width:100%;height:100%;object-fit:cover}
+.badge{position:absolute;left:4px;bottom:4px;font-size:11px;padding:1px 6px;border-radius:9px;color:#fff}
+.badge.ok{background:#2c7a5b}.badge.ng{background:#b3362d}
+dialog{background:var(--paper);color:var(--ink);border:1px solid var(--line);max-width:min(96vw,560px);padding:12px}
+dialog img{max-width:100%;max-height:65vh;display:block;margin:auto}
+dialog::backdrop{background:#0008}
+.vbtn{display:flex;gap:8px;flex-wrap:wrap}
 .neg{color:var(--red)}
 #msg{color:var(--red);min-height:1.6em;margin:6px 0 0}
 </style>
 </head>
 <body>
 <main>
-<h1>複式家計簿</h1>
+<div class="top"><h1>複式家計簿</h1><label class="cam" aria-label="レシートを撮影" title="レシートを撮影"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" id="shot" accept="image/*" capture="environment"></label></div>
 <p><button id="install" hidden>アプリをインストール</button></p>
 <p><button id="login" hidden>Googleでログイン</button> <small id="sync" role="status"></small></p>
 <label>表示する月<input type="month" id="month"></label>
@@ -52,16 +65,22 @@ td,th{border-bottom:1px solid var(--line);padding:4px;text-align:left}
 <h2>記帳する</h2>
 <form id="form" class="form">
 <label>日付<input type="date" id="date" required></label>
-<div class="pick"><span>借方</span><span class="row"><select id="dr"></select><button type="button" id="drX">×</button></span></div>
-<div class="pick"><span>貸方</span><span class="row"><select id="cr"></select><button type="button" id="crX">×</button></span></div>
-<label id="itemBox">具体的な内容<input id="item" list="items" placeholder="例:ラーメン代" autocomplete="off"><datalist id="items"></datalist></label>
+<div class="pick"><span>借方</span><span class="row"><select id="dr"></select><button type="button" id="drX">×</button></span><input id="drMemo" list="drItems" placeholder="メモ(例:ラーメン代)" autocomplete="off"><datalist id="drItems"></datalist></div>
+<div class="pick"><span>貸方</span><span class="row"><select id="cr"></select><button type="button" id="crX">×</button></span><input id="crMemo" list="crItems" placeholder="メモ(例:ラーメン代)" autocomplete="off"><datalist id="crItems"></datalist></div>
 <label>金額(円)<input type="number" id="amount" min="1" step="1" required></label>
-<label>メモ<input id="memo"></label>
 <button>記帳する</button>
 </form>
 <p id="msg" role="status"></p>
-<small>支出は借方に費用、貸方に支払元。収入は借方に入金先、貸方に収益。取り消しは借方と貸方を逆にします。開始残高の相手は元入金です。</small>
+<small>メモは借方・貸方のどちらにも付けられ、同じ科目で同じメモは同じ勘定として集計されます(全角半角や前後の空白は区別しません)。支出は借方に費用、貸方に支払元。収入は借方に入金先、貸方に収益。取り消しは借方と貸方を逆にします。開始残高の相手は元入金です。</small>
 </section>
+
+<section>
+<h2>レシート写真 <small id="pcount"></small></h2>
+<p><button type="button" id="psort"></button> <small id="pstatus" role="status"></small></p>
+<div id="photos" class="photos"></div>
+</section>
+<dialog id="viewer"><img id="vimg" alt="レシート"><p id="vinfo"></p>
+<div class="vbtn"><button type="button" id="vrec"></button><button type="button" id="vdel">削除</button><button type="button" id="vclose">閉じる</button></div></dialog>
 
 <section><h2>貸借対照表(BS) <small id="bsd"></small></h2><div class="bs" id="bs"></div></section>
 <section><h2>損益計算書(PL) <small id="pld"></small></h2><div class="bs" id="pl"></div></section>
@@ -164,7 +183,7 @@ function remove(id) {
   const used = data.entries.some(e => e.dr === name || e.cr === name);
   // 記帳で使った科目は、記録を残して選択肢からだけ消す
   Object.assign(data.accounts[i], {hidden:true, at:Date.now()});
-  $('item').value = '';
+  $('drMemo').value = $('crMemo').value = '';
   save(); setKind();
   if (canSave) $('msg').textContent = `「${name}」を削除しました。` + (used ? '過去の記録はBS/PLに残ります。' : '');
 }
@@ -172,25 +191,32 @@ function setKind() {
   fill('dr', '食費'); fill('cr', '現金');
   setItems();
 }
-// 借方か貸方が費用のとき、内容を入力できる
-const expenseSide = () => [$('dr').value, $('cr').value].find(n => typeOf(n) === 'E');
+// メモ:同じ科目で同じメモは同じ勘定。全角半角や空白の違いは同一視する
+const nm = s => String(s || '').normalize('NFKC').trim().replace(/\s+/g, ' ');
+// 古い記帳の「具体的な内容」は、費用の側のメモとして扱う
+const dm = e => nm(e.dm ?? (typeOf(e.dr) === 'E' ? e.item : ''));
+const cm = e => nm(e.cm ?? (typeOf(e.cr) === 'E' ? e.item : ''));
 function setItems() {
-  const name = expenseSide();
-  $('itemBox').hidden = !name;
-  const used = new Set(data.entries.filter(e => (e.dr === name || e.cr === name) && e.item).map(e => e.item));
-  $('items').innerHTML = [...used].map(n => `<option value="${esc(n)}"></option>`).join('');
+  for (const [id, side] of [['dr', dm], ['cr', cm]]) {
+    const name = $(id).value, mine = e => e[id] === name;
+    const used = new Set(data.entries.filter(mine).map(side).filter(Boolean));
+    $(id + 'Items').innerHTML = [...used].map(n => `<option value="${esc(n)}"></option>`).join('');
+  }
 }
-// 支出グループの下に内訳を並べる
-function expHtml(rows, m) {
-  return rows.map(row => {
-    const t = new Map();
-    for (const e of data.entries.filter(e => e.date.startsWith(m))) {
-      const v = e.dr === row[0] ? e.amount : e.cr === row[0] ? -e.amount : 0;
-      if (v) t.set(e.item || '内訳なし', (t.get(e.item || '内訳なし') || 0) + v);
-    }
-    return rowsHtml([row]) + [...t].map(([n,v]) => `<tr class="sub"><td>${esc(n)}</td><td class="num">${yen(v)}</td></tr>`).join('');
-  }).join('');
+// 科目の下に、メモごとの内訳を並べる
+function subRows(name, sign, inPeriod) {
+  const t = new Map();
+  for (const e of data.entries.filter(inPeriod)) {
+    const v = e.dr === name ? e.amount : e.cr === name ? -e.amount : 0;
+    if (!v) continue;
+    const k = e.dr === name ? dm(e) : cm(e);
+    t.set(k, (t.get(k) || 0) + v * sign);
+  }
+  const rows = [...t].filter(([,v]) => v).sort((a,b) => (a[0] === '') - (b[0] === ''));
+  if (rows.every(([k]) => !k)) return '';
+  return rows.map(([k,v]) => `<tr class="sub"><td>${esc(k || '(メモなし)')}</td><td class="num">${yen(v)}</td></tr>`).join('');
 }
+const withSub = (rows, sign, f) => rows.map(r => rowsHtml([r]) + subRows(r[0], sign, f)).join('');
 function totals(filter) {
   const t = {};
   for (const e of data.entries.filter(filter)) {
@@ -211,41 +237,42 @@ function render() {
   const assets = list(cum,'A',1), debts = list(cum,'L',-1), capital = list(cum,'N',-1);
   const profit = -sum(list(cum,'RE',1));
   if (profit) capital.push(['累積の利益', profit]);
-  const box = (title, rows, color) => `<div class="box" style="background:var(--${color});flex-grow:${Math.max(sum(rows),1)}"><b><span>${title}</span>${yen(sum(rows))}</b><table>${rowsHtml(rows)}</table></div>`;
-  $('bs').innerHTML = `<div>${box('資産',assets,'a')}</div><div>${box('負債',debts,'l')}${box('純資産',capital,'n')}</div>`;
+  const inBS = e => monthOf(e) <= m, inMonth = e => monthOf(e) === m;
+  const box = (title, rows, color, sign) => `<div class="box" style="background:var(--${color});flex-grow:${Math.max(sum(rows),1)}"><b><span>${title}</span>${yen(sum(rows))}</b><table>${withSub(rows, sign, inBS)}</table></div>`;
+  $('bs').innerHTML = `<div>${box('資産',assets,'a',1)}</div><div>${box('負債',debts,'l',-1)}${box('純資産',capital,'n',-1)}</div>`;
 
   const rev = list(month,'R',-1), exp = list(month,'E',1);
   // 勘定式:左に費用、右に収益。利益か損失を足して左右の合計を一致させる
   const gain = sum(rev) - sum(exp);
   const part = (title, total, html, color) => `<div class="box" style="background:var(--${color})"><b><span>${title}</span>${yen(total)}</b><table>${html}</table></div>`;
   const side = html => `<div>${html}<div class="total"><span>合計</span>${yen(Math.max(sum(rev), sum(exp)))}</div></div>`;
-  $('pl').innerHTML = side(part('費用', sum(exp), expHtml(exp, m), 'l') + (gain > 0 ? part('当月の利益', gain, '', 'n') : ''))
-    + side(part('収益', sum(rev), rowsHtml(rev), 'a') + (gain < 0 ? part('当月の損失', -gain, '', 'n') : ''));
+  $('pl').innerHTML = side(part('費用', sum(exp), withSub(exp, 1, inMonth), 'l') + (gain > 0 ? part('当月の利益', gain, '', 'n') : ''))
+    + side(part('収益', sum(rev), withSub(rev, -1, inMonth), 'a') + (gain < 0 ? part('当月の損失', -gain, '', 'n') : ''));
 
   $('bsd').textContent = `${m} 末時点`;
   $('pld').textContent = m;
   const es = data.entries.map((e,i) => [e,i]).filter(([e]) => e.date.startsWith(m)).sort((a,b) => b[0].date.localeCompare(a[0].date));
   $('journal').innerHTML = es.length
     ? '<tr><th>日付</th><th>借方</th><th>貸方</th><th class="num">金額</th></tr>' + es.map(([e,i]) =>
-      `<tr><td>${esc(e.date.slice(5))}</td><td>${esc(e.dr)}${e.item ? ':' + esc(e.item) : ''}<br><small>${esc(e.memo)}</small></td><td>${esc(e.cr)}</td><td class="num">${yen(e.amount)}<br><button data-i="${i}">削除</button></td></tr>`).join('')
+      `<tr><td>${esc(e.date.slice(5))}</td><td>${esc(e.dr)}${dm(e) ? ':' + esc(dm(e)) : ''}${e.memo ? `<br><small>${esc(e.memo)}</small>` : ''}</td><td>${esc(e.cr)}${cm(e) ? ':' + esc(cm(e)) : ''}</td><td class="num">${yen(e.amount)}<br><button data-i="${i}">削除</button></td></tr>`).join('')
     : '<tr><td>この月の記帳はまだありません。まず現金や預金の開始残高を、貸方「元入金」で登録しましょう。</td></tr>';
 }
 
-$('dr').onchange = () => { $('item').value = $('msg').textContent = ''; setItems(); resetX('dr'); };
-$('cr').onchange = () => { $('item').value = $('msg').textContent = ''; setItems(); resetX('cr'); };
+$('dr').onchange = () => { $('drMemo').value = $('msg').textContent = ''; setItems(); resetX('dr'); };
+$('cr').onchange = () => { $('crMemo').value = $('msg').textContent = ''; setItems(); resetX('cr'); };
 $('drX').onclick = () => remove('dr');
 $('crX').onclick = () => remove('cr');
 $('month').onchange = render;
 $('form').onsubmit = ev => {
   ev.preventDefault();
-  const e = {date:$('date').value, dr:$('dr').value, cr:$('cr').value, amount:Number($('amount').value), memo:$('memo').value};
+  const e = {date:$('date').value, dr:$('dr').value, cr:$('cr').value, amount:Number($('amount').value), dm:nm($('drMemo').value), cm:nm($('crMemo').value)};
   if (!e.dr || !e.cr) return $('msg').textContent = '科目がありません。「科目の追加とデータ」で追加してください。';
-  if (expenseSide()) e.item = $('item').value.trim();
+  for (const k of ['dm','cm']) if (!e[k]) delete e[k];
   if (e.dr === e.cr) return $('msg').textContent = '異なる科目を選んでください。';
   e.id = crypto.randomUUID();
   data.entries.push(e);
   $('month').value = e.date.slice(0,7);
-  $('amount').value = $('memo').value = $('item').value = '';
+  $('amount').value = $('drMemo').value = $('crMemo').value = '';
   save(); setItems(); render();
 };
 $('journal').onclick = ev => {
@@ -296,6 +323,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
+<script src="photos.js"></script>
 <script src="sync.js"></script>
 </body>
 </html>
