@@ -1,688 +1,416 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>自作カードゲーム</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>複式家計簿</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#17324d">
 <style>
-body{margin:0;padding:env(safe-area-inset-top) 10px 40px;background:#000;color:#f4f6ee;font:15px/1.5 "Hiragino Maru Gothic ProN",sans-serif;max-width:640px;margin-inline:auto}
-button,input,select{font:inherit;padding:8px;border-radius:6px;border:1px solid #9bb5a8;background:#fff;color:#18261f;margin:2px;max-width:100%}
-button{background:#f7e58c;border:0;font-weight:bold}button:disabled{opacity:.4}
-.card{background:#fff;color:#18261f;border-radius:8px;padding:8px;margin:4px;width:140px;font-size:12px;border:3px solid #fff}
-.sel{border-color:#e85d75}.card img{width:100%;height:80px;object-fit:cover}
-.row{display:flex;flex-wrap:wrap;align-items:flex-start}label{display:block;margin:4px 0}h2{border-bottom:2px dashed #9bb5a8}
-.card{--w:min(29vw,150px);width:var(--w);height:calc(var(--w)*1.4);flex:none;box-sizing:border-box;font-size:calc(var(--w)/15);line-height:1.25;padding:.4em;margin:2px;border:.45em solid #e8c547;background:#fdf6dc;display:flex;flex-direction:column;overflow:hidden}
-.card.sel{border-color:#e85d75}.top{display:flex;gap:.3em;align-items:center;font-weight:bold}.top .n{flex:1;white-space:nowrap;overflow:hidden}.cost{background:#2563c9;color:#fff;border-radius:50%;min-width:1.5em;text-align:center}
-.pic{height:38%;flex:none;background:#cfd8d3;border:2px solid #b89a35}.pic img{width:100%;height:100%;object-fit:cover}.fx{flex:1;overflow:hidden;font-size:.85em}.mv{display:flex;justify-content:space-between;border-top:1px solid #b89a35;font-weight:bold}.at{font-size:.8em;text-align:center;border-top:1px solid #b89a35}
-.row{justify-content:center}.hand{flex-wrap:nowrap;justify-content:safe center;overflow-x:auto}.field{min-height:calc(min(29vw,150px)*1.4);border-block:1px dashed #9bb5a8;padding:4px 0}
-.side{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;gap:4px}.back{width:30px;height:42px;background:#7a2e3c;border:2px solid #f4f6ee;border-radius:4px;margin:1px}.pile{width:52px;height:73px;margin:0;display:flex;align-items:center;justify-content:center;font-weight:bold}
-.pic{height:40%}.at{display:flex;justify-content:space-around;border:0;margin-top:.2em}.at i{width:1.8em;height:1.8em;line-height:1.8em;border-radius:50%;border:1px solid;font-style:normal;font-weight:bold;text-align:center}
-.icon{border:1px solid;border-radius:50%;width:1.6em;text-align:center}.wk{font-size:.85em;background:#f6dede}.sp{color:#6b2fa0}
-#ov{position:fixed;inset:0;background:#0b1a14;color:#f4f6ee;overflow:auto;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start;font-size:13px;z-index:9}#ov[hidden]{display:none}
-#ov .mid{grid-column:1/-1;text-align:center}#ov .card{--w:min(75vw,300px);margin:auto;color:#18261f;text-align:left}
-@media(min-width:600px){#ov{grid-template-columns:1fr auto 1fr}#ov .mid{grid-column:2;grid-row:1}#ov .l{grid-column:1;grid-row:1}}
-.it{border-color:#4a9ad1}.tr{border-color:#8b4fb0}
-.an{position:fixed;left:50%;top:40%;translate:-50% 0;z-index:20;pointer-events:none;background:#7a2e3c;color:#fff;border:3px solid #f7e58c;border-radius:10px;padding:24px 18px;font-weight:bold;white-space:nowrap;animation:flip .8s both}
-.an.atk{background:#d32f2f;animation-name:hit}.an.die{background:#444;animation-name:die}
-@keyframes flip{0%{opacity:0;transform:rotateY(90deg)}30%,75%{opacity:1;transform:none}100%{opacity:0}}
-@keyframes hit{0%{opacity:0;transform:scale(2.5) rotate(-12deg)}30%,70%{opacity:1;transform:none}100%{opacity:0}}
-@keyframes die{0%,35%{opacity:1}100%{opacity:0;transform:translate(35vw,35vh) scale(.2) rotate(40deg)}}
-.big{display:block;width:100%;padding:20px;margin:10px 0;font-size:20px}
-.who{display:flex;flex-direction:column;align-items:center;margin:6px 0}.av{width:84px;height:84px;border-radius:50%;object-fit:cover;background:#9bb5a8;color:#18261f;display:flex;align-items:center;justify-content:center;font-size:32px;border:3px solid #f4f6ee}
-.hp{width:46px;height:46px;border-radius:50%;margin-top:-14px;z-index:1;background:#d32f2f;border:3px solid #f4f6ee;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:17px}
-h1{text-align:center;font-size:30px}h2{font-size:25px}h3{font-size:21px}
-body.light{background:#f4f6ee;color:#18261f}body.light button{border:1px solid #8a7a20}
-#nav{display:flex;gap:6px;min-height:40px}#nav button{font-size:20px;padding:2px 12px}
-#me{position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 4px);padding:0;border-radius:50%;background:none}#me .av{width:40px;height:40px;font-size:18px}
-#ov h3{background:#f7e58c;color:#18261f;padding:2px 8px;border-radius:4px;margin:14px 0 6px}
-.bd .card{--w:min(23vw,10.4dvh)}.bd .field{min-height:calc(min(23vw,10.4dvh)*1.4);padding:1px 0;flex-wrap:nowrap}.bd>p{margin:0;font-size:12px;text-align:center}
-.bd .who{margin:0;position:relative}.bd .av{width:44px;height:44px;font-size:18px;border-width:2px}.bd .hp{width:28px;height:28px;font-size:13px;margin-top:-10px;border-width:2px}.bd .who span{position:absolute;left:calc(50% + 28px);top:12px;font-size:11px;white-space:nowrap}
-.bd .side{grid-template-columns:40px 1fr 40px}.bd .pile{width:36px;height:50px;font-size:9px}.bd .back:not(.pile){width:20px;height:28px}
-.act{position:fixed;left:0;right:0;bottom:0;max-height:35dvh;overflow:auto;background:#0b1a14;color:#f4f6ee;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5;text-align:center}.act:empty{display:none}
-body{background:#000}textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px;border-radius:6px}#rn{width:100%;box-sizing:border-box}#ov p{white-space:pre-wrap}
-.room{display:block;width:100%;text-align:left;margin:8px 0}.room .av{width:30px;height:30px;font-size:14px;display:inline-flex;margin-right:3px;border-width:1px}
-#crop{position:fixed;inset:0;background:#000;color:#fff;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center}#crop canvas{touch-action:none;max-width:90vw;border:2px solid #f7e58c}
-#spin{position:fixed;left:50%;top:50%;width:44px;height:44px;margin:-22px;border:6px solid #8886;border-top-color:#f7e58c;border-radius:50%;animation:spin .8s linear infinite;z-index:40;pointer-events:none}#spin[hidden]{display:none}@keyframes spin{to{transform:rotate(360deg)}}
-#me[hidden]{display:none}
-.yard{background:#777;color:#fff;border:2px solid #ccc;width:44px;height:52px;padding:0;font-size:18px;display:block;margin:2px auto}
-#ov .gl .card,body.battle #ov .gl .card{--w:min(28vw,130px);margin:2px}
-.an.ev{background:#1c5a8a;font-size:20px;max-width:88vw;white-space:normal;text-align:center}.an.start{left:0;right:0;translate:none;top:32%;font-size:40px;text-align:center;border-radius:0;border-width:4px 0;padding:48px 0;animation-name:start}
-.an.die.up{animation-name:dieup}
-@keyframes dieup{0%,35%{opacity:1}100%{opacity:0;transform:translateY(-38vh) scale(.2) rotate(-40deg)}}
-@keyframes start{0%{opacity:0;transform:scaleY(0)}15%,80%{opacity:1;transform:none}100%{opacity:0;transform:scale(1.2)}}
-</style></head><body><nav id="nav"></nav><div id="spin" hidden></div><p id="net"></p><div id="ov" hidden></div><main id="app"></main><script>
-let LANG='ja';try{LANG=localStorage.cbl||'ja'}catch(e){}
-const L=`自作カードゲーム|My Card Game|Il mio gioco di carte
-国語|Japanese|Giapponese
-数学|Math|Matematica
-英語|English|Inglese
-物理|Physics|Fisica
-化学|Chemistry|Chimica
-生物|Biology|Biologia
-地学|Earth Sci.|Sc. Terra
-世界史|World Hist.|Storia mond.
-日本史|Japan Hist.|Storia giapp.
-倫理|Ethics|Etica
-政経|Civics|Educ. civica
-地理|Geography|Geografia
-情報|IT|Informatica
-なし|None|Nessuno
-出したとき|When played|Quando giocata
-攻撃するとき|When attacking|Quando attacca
-自分の番の始め|At turn start|A inizio turno
-常時|Always|Sempre
-置き土産|Parting gift|Lascito
-自分|Self|Se stessa
-味方全員|All allies|Tutti gli alleati
-相手全員|All enemies|Tutti i nemici
-相手1体|One enemy|Un nemico
-自分プレイヤー|Your player|Il tuo giocatore
-相手プレイヤー|Enemy player|Giocatore avversario
-攻撃力アップ|Attack up|Attacco su
-回復|Heal|Cura
-ダメージ|Damage|Danno
-カードを引く|Draw cards|Pesca carte
-被ダメージ軽減|Damage reduction|Riduzione danni
-生徒|Student|Studente
-先生|Teacher|Insegnante
-男子|Boy|Ragazzo
-女子|Girl|Ragazza
-その他|Other|Altro
-陰キャ|Introvert|Introverso
-陽キャ|Extrovert|Estroverso
-運動部|Sports club|Club sportivo
-文化部|Culture club|Club culturale
-帰宅部|No club|Nessun club
-文系|Humanities|Umanistico
-理系|Science|Scientifico
-男|M|M
-女|F|F
-そ|O|A
-陰|In|In
-陽|Ex|Es
-運|Sp|Sp
-文|A|U
-帰|H|C
-理|Sc|Sc
-攻撃|Attack|Attacco
-体育祭|Sports day|Festa sportiva
-文化祭|Culture fest|Festa culturale
-修学旅行|School trip|Gita scolastica
-テスト返却|Tests returned|Consegna verifiche
-全員|Everyone|Tutti
-昼休み|Lunch break|Pausa pranzo
-理系模試|Science mock exam|Simulazione scientifica
-文系模試|Humanities mock exam|Simulazione umanistica
-眠り|Sleep|Sonno
-毒|Poison|Veleno
-追加ダメージ|Extra damage|Danno extra
-状態付与|Status effect|Stato alterato
-盤面変化|Change event|Cambia evento
-耐性|Resistance|Resistenza
-攻撃倍率|Attack multiplier|Moltiplicatore
-属性無効|Immunity|Immunità
-ドロー|Draw|Pesca
-攻撃アップ|Attack up|Attacco su
-敵を破壊|Destroy enemy|Distruggi nemico
-敵にダメージ|Damage enemy|Danneggia nemico
-敵のコストを削る|Drain enemy cost|Riduci costo nemico
-相手がカードを出したとき|When enemy plays a card|Quando l'avversario gioca
-相手が攻撃したとき|When enemy attacks|Quando l'avversario attacca
-トラップ|Trap|Trappola
-アイテム|Item|Oggetto
-⚡速攻|⚡Haste|⚡Rapidità
-速攻|Haste|Rapidità
-特殊効果|Special effect|Effetto speciale
-専用技|Signature move|Mossa speciale
-弱点|Weakness|Debolezza
-コスト|Cost|Costo
-場にいる間ずっと働き、場を離れると消える。回復・ダメージ・ドローは自分の番の始めに毎回起きる。|Works while on the field. Heal, damage and draw repeat at each of your turn starts.|Attivo finché è in campo. Cura, danno e pesca si ripetono a ogni tuo turno.
-このカードが墓地に行くときに発動する。|Triggers when this card goes to the graveyard.|Si attiva quando va al cimitero.
-場に出たターンから行動できる。|Can act the turn it is played.|Può agire nel turno in cui entra.
-カードを出す、技を使うときに払う。自分の番ごとに回復し、上限が1ずつ増える。|Paid to play cards and use moves. Refills each turn; the cap grows by 1.|Si paga per giocare e attaccare. Si ricarica ogni turno; il massimo cresce di 1.
-0になると場からなくなる。|At 0 the card leaves the field.|A 0 la carta lascia il campo.
-弱点の科目の技、または弱点の属性を持つキャラからの攻撃はダメージが増える。|Takes more damage from weak subjects or traits.|Subisce più danni da materie o tratti deboli.
-決まったタイミングで自動で発動する。|Triggers automatically.|Si attiva automaticamente.
-技とは別のダメージを与える専用技。|A move that deals separate damage.|Una mossa che infligge danni extra.
-次の番は行動できない。|Cannot act next turn.|Non può agire al turno dopo.
-持ち主の番が来るたびHPが1減る。|Loses 1 HP each owner turn.|Perde 1 HP a ogni turno del proprietario.
-場のイベントを切り替える。|Switches the current event.|Cambia l'evento in corso.
-指定の科目や属性からのダメージが半分になる。常に有効。|Halves damage from the chosen subject or trait. Always on.|Dimezza i danni dalla materia o dal tratto scelto. Sempre attiva.
-使うとすぐ効果が出て、墓地に置かれる。|Takes effect at once, then goes to the graveyard.|Effetto immediato, poi va al cimitero.
-伏せておき、条件を満たすと自動で発動する。|Set face down; triggers when its condition is met.|Coperta; si attiva quando si avvera la condizione.
-閉じる|Close|Chiudi
-承認|Approve|Approva
-却下|Reject|Rifiuta
-用語|Glossary|Glossario
-カード|Cards|Carte
-説明|Description|Descrizione
-カード説明|About this card|Descrizione carta
-キャラ説明|About this character|Descrizione personaggio
-まだ説明がありません。|No description yet.|Nessuna descrizione.
-対戦開始！|Battle start!|Inizia la sfida!
-手札を配りました|Hands dealt|Mani distribuite
-端末を渡してください。|Pass the device.|Passa il dispositivo.
-手札を見る|Show hand|Mostra la mano
-ドロー！|Draw!|Pesca!
-引き分け|Draw game|Pareggio
-部屋に戻る|Back to room|Torna alla stanza
-もう一度|Play again|Rigioca
-コストが足りません|Not enough cost|Costo insufficiente
-技|Move|Mossa
-自分を回復|Heal yourself|Cura te stesso
-相手プレイヤーを攻撃|Attack enemy player|Attacca l'avversario
-墓地|Grave|Cimitero
-やめる|Cancel|Annulla
-このカードで行動|Act with this card|Agisci con questa carta
-この番は行動できません|Cannot act this turn|Non può agire ora
-伏せる|Set|Piazza coperta
-使う|Use|Usa
-場に出す|Play|Gioca
-番を終える|End turn|Fine turno
-メール|Email|Email
-パスワード（6文字以上）|Password (6+ characters)|Password (almeno 6 caratteri)
-表示名（新規登録のとき）|Display name (sign-up)|Nome (registrazione)
-ログイン|Log in|Accedi
-新規登録|Sign up|Registrati
-ログインせずにオフラインで遊ぶ|Play offline without logging in|Gioca offline senza accedere
-設定・記録|Settings & records|Impostazioni e dati
-オンライン対戦|Online battle|Sfida online
-オフライン対戦|Offline battle|Sfida offline
-デッキ|Deck|Mazzo
-ルール|Rules|Regole
-1台を交互に回して遊びます。|Take turns on one device.|Si gioca a turno su un dispositivo.
-対戦を始める|Start battle|Inizia la sfida
-対戦に戻る|Return to battle|Torna alla sfida
-不明|Unknown|Sconosciuta
-まだ部屋がありません。|No rooms yet.|Ancora nessuna stanza.
-新しい部屋の名前|New room name|Nome nuova stanza
-部屋を追加|Add room|Aggiungi stanza
-招待コード|Invite code|Codice invito
-参加する|Join|Entra
-部屋|Room|Stanza
-招待コードを確認してください|Check the invite code|Controlla il codice
-部屋がありません|Room not found|Stanza non trovata
-部屋のデータを読み込みました|Room data loaded|Dati della stanza caricati
-部屋に保存しました|Saved to room|Salvato nella stanza
-空席|Empty|Libero
-席を立つ|Leave seat|Lascia il posto
-ここに座る|Sit here|Siediti
-座る前に「デッキ」でルールの枚数を組んでください。座らなければ観戦です。|Build a full deck before sitting. If you don't sit, you spectate.|Completa il mazzo prima di sederti. Se non ti siedi, sei spettatore.
-観戦する|Spectate|Guarda
-カードとルールを再読み込み|Reload cards and rules|Ricarica carte e regole
-部屋を出る|Leave room|Esci dalla stanza
-編集する|Edit|Modifica
-ありません。|Nothing here.|Niente qui.
-キャラを作る|Create character|Crea personaggio
-アイテム・トラップを作る|Create item / trap|Crea oggetto / trappola
-未承認カード|Pending cards|Carte in attesa
-承認カード|Approved cards|Carte approvate
-アイテム・トラップ編集|Edit item / trap|Modifica oggetto / trappola
-名前|Name|Nome
-種類|Type|Tipo
-item|Item|Oggetto
-trap|Trap|Trappola
-効果（トラップは相手のカードが対象）|Effect (traps target enemy cards)|Effetto (le trappole colpiscono il nemico)
-数値（破壊はこのHP以下）|Value (destroy: HP at most)|Valore (distruzione: HP massimi)
-科目・属性（空欄は指定なし）|Subject / trait (blank: any)|Materia / tratto (vuoto: qualsiasi)
-発動条件（トラップ）|Trigger (trap)|Condizione (trappola)
-数値に墓地の枚数を掛ける|Multiply by graveyard size|Moltiplica per le carte al cimitero
-写真|Photo|Foto
-保存|Save|Salva
-削除|Delete|Elimina
-名前を入れてください|Enter a name|Inserisci un nome
-キャラクター作成|Create character|Crea personaggio
-キャラクター編集|Edit character|Modifica personaggio
-役割|Role|Ruolo
-性別|Gender|Genere
-タイプ|Personality|Carattere
-部活|Club|Club
-文理|Track|Indirizzo
-弱点（複数可）|Weaknesses (multiple)|Debolezze (più di una)
-速攻（出したターンから行動できる）|Haste (acts the turn it is played)|Rapidità (agisce subito)
-新しい特殊効果を追加|Add a special effect|Aggiungi effetto speciale
-いつ|When|Quando
-誰に|Target|Bersaglio
-何を|Effect|Effetto
-どれだけ|Amount|Quantità
-対象の属性（空欄は全部）|Target trait (blank: all)|Tratto bersaglio (vuoto: tutti)
-効果の名前|Effect name|Nome effetto
-説明文|Description text|Testo descrittivo
-科目|Subject|Materia
-威力|Power|Potenza
-技を追加|Add move|Aggiungi mossa
-技の名前|Move name|Nome mossa
-ダメージ量（追加ダメージ）|Damage (extra damage)|Danno (danno extra)
-対象（状態・イベント・耐性の相手）|Target (status, event, resistance)|Oggetto (stato, evento, resistenza)
-説明文（空欄は自動）|Description (blank: auto)|Testo (vuoto: automatico)
-指で動かして位置を合わせます|Drag to position|Trascina per posizionare
-決定|OK|OK
-専用技の「対象」を、種類に合うものにしてください|Choose a target that matches the move type|Scegli un oggetto adatto al tipo di mossa
-カード名と、技を1つ以上入れてください|Enter a card name and at least one move|Inserisci nome e almeno una mossa
-全員のカードから削除されます。よいですか？|This deletes it for everyone. OK?|Verrà eliminata per tutti. Confermi?
-削除しますか？|Delete?|Eliminare?
-このデッキを保存|Save this deck|Salva questo mazzo
-デッキ名|Deck name|Nome mazzo
-このデッキを使う|Use this deck|Usa questo mazzo
-プレイヤーHP|Player HP|HP giocatore
-最初の手札|Starting hand|Mano iniziale
-場の上限|Field limit|Limite in campo
-1ターンに出せるキャラの枚数|Characters playable per turn|Personaggi giocabili per turno
-何番ごとにイベント|Turns between events|Turni tra gli eventi
-弱点の倍率|Weakness multiplier|Moltiplicatore debolezza
-HPが減り始める科目数|Subjects before HP penalty|Materie prima della penalità
-減るHP|HP penalty|Penalità HP
-同じカードの上限|Copies per card|Copie per carta
-コストの上限|Max cost|Costo massimo
-1デッキの枚数|Deck size|Carte nel mazzo
-カードの承認制（1で有効、0で無効）|Card approval (1 on, 0 off)|Approvazione carte (1 sì, 0 no)
-承認に必要な賛成の割合（%）|Approval percentage|Percentuale per approvare
-イベント|Events|Eventi
-名前／対象（全員・属性・科目）／攻撃+／HP増減|Name / target / attack+ / HP change|Nome / bersaglio / attacco+ / HP
-イベントを追加|Add event|Aggiungi evento
-このルールとイベントを部屋に保存|Save rules and events to room|Salva regole ed eventi nella stanza
-ルールを初期設定に戻す|Reset rules|Ripristina regole
-データ|Data|Dati
-ファイルに書き出す|Export to file|Esporta su file
-読み込む|Import|Importa
-読み込みました|Imported|Importato
-このゲームのデータファイルを選んでください|Choose a data file from this game|Scegli un file di questo gioco
-ルールとイベントを初期設定に戻しますか？|Reset rules and events?|Ripristinare regole ed eventi?
-保存できません。写真を減らしてください|Cannot save. Use fewer photos.|Impossibile salvare. Riduci le foto.
-アイコンを編集|Edit icon|Modifica icona
-アカウント名|Account name|Nome account
-名前を変更|Change name|Cambia nome
-テーマ|Theme|Tema
-ダーク|Dark|Scuro
-ライト|Light|Chiaro
-追加したカード|Added cards|Carte aggiunte
-保存したデッキ|Saved decks|Mazzi salvati
-評価|Rating|Valutazione
-利用規約|Terms of use|Termini d'uso
-ログアウト|Log out|Esci
-ログイン・新規登録|Log in / Sign up|Accedi / Registrati
-まだありません。|Nothing yet.|Ancora niente.
-星|Stars|Stelle
-ひとこと|Comment|Commento
-送る|Send|Invia
-このゲームは招待された身内だけで遊びます。|Only invited friends play this game.|Gioco riservato agli amici invitati.
-実在の人の名前や写真は、本人の了解を取ってから登録します。|Get consent before adding a real person's name or photo.|Chiedi il consenso prima di usare nomi o foto reali.
-本人から頼まれたら、そのカードはすぐに直すか削除します。|Fix or delete a card at once if the person asks.|Correggi o elimina subito una carta se richiesto.
-いやがらせや、本人が傷つく内容は書きません。|No harassment or hurtful content.|Niente molestie o contenuti offensivi.
-カードの画像、招待コード、データは外部に公開しません。|Do not share card images, invite codes or data outside.|Non diffondere immagini, codici o dati.
-ルールを変更できるのは部屋主だけです。|Only the room owner can change the rules.|Solo il proprietario può cambiare le regole.
-戻る|Back|Indietro
-部屋を削除|Delete room|Elimina stanza
-この部屋を削除しますか？全員が使えなくなり、元に戻せません。|Delete this room? No one can use it again and this cannot be undone.|Eliminare la stanza? Nessuno potrà più usarla e non si può annullare.
-削除されたか、読み込めない部屋です|This room was deleted or cannot be loaded|Stanza eliminata o non caricabile
-一覧から消す|Remove from list|Rimuovi dall'elenco
-メールアドレスの形が正しくありません|The email address is not valid|L'indirizzo email non è valido
-このメールは登録済みです。「ログイン」を使ってください|This email is already registered. Use "Log in".|Email già registrata. Usa "Accedi".
-メールかパスワードが違います|Wrong email or password|Email o password errata
-パスワードを入れてください|Enter a password|Inserisci la password
-この技を削除|Delete this move|Elimina mossa
-対戦を解散|End match|Sciogli la sfida
-対戦を解散しますか？|End this match?|Sciogliere la sfida?
-対戦が解散されました|The match was ended|La sfida è stata sciolta
-名簿|Members|Membri
-（部屋主）| (owner)| (proprietario)
-反撃（攻撃されたらダメージを返す）|Counter (deals damage back when attacked)|Contrattacco (restituisce danni)
-反撃ダメージ|Counter damage|Danno di contrattacco
-身代わり（味方への攻撃を代わりに受ける）|Cover (takes attacks for allies)|Scudo (subisce gli attacchi agli alleati)
-守る相手の属性（未選択は全部）|Traits to protect (none: all)|Tratti protetti (nessuno: tutti)
-攻撃されたとき、攻撃してきた相手にダメージを返す。|Deals damage back to the attacker.|Restituisce danni a chi attacca.
-味方が攻撃されたとき、代わりにダメージを受ける。守る相手を属性でしぼれる。|Takes damage in place of an ally. Can be limited by trait.|Subisce i danni al posto di un alleato. Filtrabile per tratto.
-引き直し|Mulligan|Cambio mano
-山札に戻すカードを選んでください。|Choose cards to return to the deck.|Scegli le carte da rimettere nel mazzo.
-戻す|Return|Rimetti
-🟢オンライン|🟢Online|🟢Online
-⚪オフライン|⚪Offline|⚪Offline
-ホーム|Home|Home
-記録|Records|Dati
-デッキ画面の「このデッキを保存」で追加できます。|Add one with "Save this deck" on the Deck screen.|Aggiungine uno con "Salva questo mazzo" nella schermata Mazzo.
-効果（回復や強化のトラップは味方が対象）|Effect (heal/buff traps target allies)|Effetto (cure/potenziamenti vanno agli alleati)
-一致条件|Match rule|Condizione
-どれか一致（or）|Any (or)|Almeno uno (or)
-すべて一致（and）|All (and)|Tutti (and)
-対象の属性（未選択は全部）|Target traits (none: all)|Tratti bersaglio (nessuno: tutti)
-反撃|Counter|Contrattacco
-身代わり|Cover|Scudo
-攻撃されたとき、攻撃してきた相手にダメージを返す。「いつ」は「常時」を選ぶ。|Deals damage back to the attacker when attacked. Set "When" to "Always".|Restituisce danni a chi attacca. Imposta "Quando" su "Sempre".
-味方が受けるダメージを代わりに受ける。「いつ」は「常時」を選ぶ。対象の属性で守る相手をしぼれる。|Takes damage meant for allies instead. Set "When" to "Always". Use target traits to limit who is covered.|Subisce i danni destinati agli alleati. Imposta "Quando" su "Sempre". Filtra per tratti se vuoi.
-パスワードを忘れた方（再設定）|Forgot password (reset)|Password dimenticata (reimposta)
-パスワードを再設定|Reset password|Reimposta password
-メールを入れてください|Enter your email address|Inserisci l'indirizzo email
-パスワード再設定のメールを送りました。受信箱（迷惑メールも）を確認してください|Password reset email sent. Check your inbox (and spam folder).|Email di reimpostazione inviata. Controlla posta e spam.
-このメールは登録されていません|This email is not registered|Email non registrata
-しばらく待ってからやり直してください|Please wait a moment and try again|Attendi un momento e riprova`;
-const M=new Map(L.split('\n').map(l=>{const[j,en,it]=l.split('|');return[j,{en,it}]}));
-const P=`^(相手が.+したとき)、(.+)$|$1: $2|$1: $2
-^(.+)：(.+) (\\d+)$|$1: $2 $3|$1: $2 $3
-^([^、]+) (\\d+)$|$1 $2|$1 $2
-^常時 (.+)$|Always $1|Sempre $1
-^技(\\d+)$|Move $1|Mossa $1
-^・(.+)$|・$1|・$1
-^(.+)アタック$|$1 attack|Attacco $1
-^(.+)の小テスト$|$1 quiz|Quiz di $1
-^弱点 (.+)$|Weak: $1|Debole: $1
-^(\\(?\\S\\)?) (.+)$|$1 $2|$1 $2
-^★(.+)$|★$1|★$1
-^✨(.+)$|✨$1|✨$1
-^(.+)、反撃 (\\d+)$|$1: Counter $2|$1: Contrattacco $2
-^(.+)、(.+)の身代わり（(.+)）$|$1: Covers $2 ($3)|$1: Protegge $2 ($3)
-^(.+)、(.+)の身代わり$|$1: Covers $2|$1: Protegge $2
-^(.+)、(.+)に(.+) (\\d+)（(.+)）$|$1: $3 $4 → $2 ($5)|$1: $3 $4 → $2 ($5)
-^(.+)、(.+)に(.+) (\\d+)$|$1: $3 $4 → $2|$1: $3 $4 → $2
-^丸の印：(.+)$|Icons: $1|Simboli: $1
-^賛成(\\d+)・反対(\\d+)（必要な賛成 (\\d+)）$|Yes $1 · No $2 (need $3)|Sì $1 · No $2 (servono $3)
-^プレイヤー(\\d)$|Player $1|Giocatore $1
-^プレイヤー(\\d)の番$|Player $1's turn|Turno del giocatore $1
-^プレイヤー(\\d)の番です$|Player $1's turn|Turno del giocatore $1
-^プレイヤー(\\d)の勝ち$|Player $1 wins|Vince il giocatore $1
-^プレイヤー(\\d)：(.+)$|Player $1: $2|Giocatore $1: $2
-^（観戦中）$| (spectating)| (spettatore)
-^(.+) / (\\d+)枚（同じカードは(\\d+)枚まで）$|$1 / $2 cards (max $3 copies)|$1 / $2 carte (max $3 copie)
-^HP (\\d+)　デッキ (\\d+)枚　コスト上限 (\\d+)$|HP $1 · Deck $2 · Max cost $3|HP $1 · Mazzo $2 · Costo max $3
-^作成日 (.+)$|Created $1|Creata il $1
-^イベント：(.+)$|Event: $1|Evento: $1
-^イベント発生：(.+)$|New event: $1|Nuovo evento: $1
-^(.+)（(.+) 攻撃\\+(-?\\d+) HP(-?\\d+)）$|$1 ($2 ATK+$3 HP$4)|$1 ($2 ATT+$3 HP$4)
-^(.+)の(.+)！ (\\d+)(ダメージ|回復)（(.+)が身代わり）（反撃(\\d+)）$|$1: $2! $3 $4 ($5 covered, counter $6)|$1: $2! $3 $4 ($5 protegge, contrattacco $6)
-^(.+)の(.+)！ (\\d+)(ダメージ|回復)（(.+)が身代わり）$|$1: $2! $3 $4 ($5 covered)|$1: $2! $3 $4 ($5 protegge)
-^(.+)の(.+)！ (\\d+)(ダメージ|回復)（反撃(\\d+)）$|$1: $2! $3 $4 (counter $5)|$1: $2! $3 $4 (contrattacco $5)
-^(.+)の(.+)！ (\\d+)(ダメージ|回復)$|$1: $2! $3 $4|$1: $2! $3 $4
-^(.+) が墓地へ$|$1 → graveyard|$1 → cimitero
-^トラップ発動：(.+)$|Trap: $1|Trappola: $1
-^↩反撃(\\d+)$|↩Counter $1|↩Contrattacco $1
-^🛡身代わり$|🛡Cover|🛡Scudo
-^身代わり：(.+)$|Cover: $1|Scudo: $1
-^反撃：(.+) (\\d+)ダメージ$|Counter: $1 ($2 dmg)|Contrattacco: $1 ($2 danni)
-^(.+)の対象$|Target for $1|Bersaglio di $1
-^(.+)を回復$|Heal $1|Cura $1
-^(.+)を攻撃$|Attack $1|Attacca $1
-^相手の伏せ：(.+)$|Enemy traps: $1|Trappole avversarie: $1
-^伏せ中：(.+)$|Set traps: $1|Trappole piazzate: $1
-^相手1体に(\\d+)ダメージ$|$1 damage to one enemy|$1 danni a un nemico
-^相手1体を(.+)にする$|Inflicts $1 on one enemy|Infligge $1 a un nemico
-^イベントを「(.+)」に変える$|Changes event to $1|Cambia evento in $1
-^(.+)からのダメージを半分にする$|Halves damage from $1|Dimezza i danni da $1
-^(通信に失敗しました|同期できませんでした|受信できませんでした)：(.+)$|Connection error: $2|Errore di connessione: $2`.split('\n').map(l=>{const a=l.split('|');return a.length>3?[new RegExp(a.slice(0,-2).join('|')),a.at(-2),a.at(-1)]:[new RegExp(a[0]),a[1],a[2]]});
-function t(s){if(LANG==='ja')return s;const m=s.match(/^(\s*)([\s\S]*?)(\s*)$/),k=m[2];if(!k)return s;let r=M.get(k)?.[LANG];
- if(!r)for(const[re,en,it]of P){const x=k.match(re);if(x){r=(LANG==='en'?en:it).replace(/\$(\d)/g,(_,n)=>t(x[n]));break}}
- if(!r&&/[・、｜\/　＆]/.test(k))r=k.split(/([・、｜\/　＆])/).map(p=>p==='＆'?' & ':M.get(p)?.[LANG]||p).join('');
- return m[1]+(r||k)+m[3]}
-function tr(n){if(n.nodeType===3){if(!['TEXTAREA','SCRIPT','STYLE'].includes(n.parentNode?.tagName)){const v=t(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}return}
- if(n.nodeType!==1||['SCRIPT','STYLE','TEXTAREA'].includes(n.tagName))return;if(n.tagName==='OPTION'&&!n.hasAttribute('value'))n.value=n.textContent;
- for(const a of ['placeholder','aria-label'])if(n.hasAttribute(a)){const v=t(n.getAttribute(a));if(v!==n.getAttribute(a))n.setAttribute(a,v)}n.childNodes.forEach(tr)}
-const langSel=()=>`<label>言語 / Language / Lingua <select onchange="localStorage.cbl=this.value;location.reload()">${[['ja','日本語'],['en','English'],['it','Italiano']].map(([v,n])=>`<option value="${v}" ${v===LANG?'selected':''}>${n}</option>`).join('')}</select></label>`;
-if(LANG!=='ja'){document.documentElement.lang=LANG;document.title=t(document.title);const a=alert.bind(window),c=confirm.bind(window);window.alert=m=>a(t(String(m)));window.confirm=m=>c(t(String(m)));
- new MutationObserver(l=>l.forEach(m=>m.type==='characterData'?tr(m.target):m.addedNodes.forEach(tr))).observe(document.body,{childList:true,subtree:true,characterData:true});tr(document.body)}
-</script>
+:root{--bg:#eef4f1;--paper:#fff;--ink:#17324d;--line:#b9d3c8;--a:#cfe8dc;--l:#f6d9d5;--n:#d8e3f5;--red:#b3362d;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#101c24;--paper:#172833;--ink:#e4eef0;--line:#35525a;--a:#214d40;--l:#5a3032;--n:#2a4064;--red:#ff9187;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Hiragino Sans","Noto Sans JP",sans-serif}
+main{max-width:760px;margin:auto;padding:16px}
+h1{font-size:22px;margin:4px 0 12px}
+h2{font-size:16px;margin:24px 0 8px;border-bottom:3px double var(--line)}
+section{background:var(--paper);border:1px solid var(--line);padding:0 14px 14px;margin-bottom:14px}
+input,select,button{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:7px;min-width:0}
+button{cursor:pointer;font-weight:bold}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+label{font-size:12px;display:grid}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{border-bottom:1px solid var(--line);padding:4px;text-align:left}
+.num{text-align:right;white-space:nowrap}
+.bs{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--ink)}
+.bs>div+div{border-left:2px solid var(--ink)}
+.bs>div{display:flex;flex-direction:column}
+.box{padding:8px;flex-grow:1}
+.box b{display:flex;justify-content:space-between;flex-wrap:wrap}
+.scroll{overflow-x:auto}
+[hidden]{display:none!important}
+.sub td{font-size:13px;padding-left:22px}
+.pick{font-size:12px}
+.row{display:flex;gap:4px;font-size:15px}
+.row{align-items:flex-start}
+.pick input{width:100%;margin-top:4px}
+.row select{flex:1;min-width:0}
+.row button{white-space:nowrap;min-width:40px}
+.total{display:flex;justify-content:space-between;flex-wrap:wrap;padding:8px;margin-top:auto;border-top:3px double var(--ink);font-weight:bold}
+.top{display:flex;justify-content:space-between;align-items:center}
+.cam{position:relative;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:var(--paper);cursor:pointer}
+.cam input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:8px}
+.ph{position:relative;padding:0;aspect-ratio:3/4;overflow:hidden;display:grid;place-items:center}
+.ph img{width:100%;height:100%;object-fit:cover}
+.badge{position:absolute;left:4px;bottom:4px;font-size:11px;padding:1px 6px;border-radius:9px;color:#fff}
+.badge.ok{background:#2c7a5b}.badge.ng{background:#b3362d}
+dialog{background:var(--paper);color:var(--ink);border:1px solid var(--line);max-width:min(96vw,560px);padding:12px}
+dialog img{max-width:100%;max-height:65vh;display:block;margin:auto}
+dialog::backdrop{background:#0008}
+.vbtn{display:flex;gap:8px;flex-wrap:wrap}
+.shotbtn{position:relative;display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border:1px solid var(--line);border-radius:28px;background:var(--paper);font-weight:bold;cursor:pointer}
+.shotbtn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.tools{display:flex;gap:8px}
+a.cam{color:inherit}
+.back{border:1px solid var(--line);border-radius:4px;padding:7px 12px;color:inherit;text-decoration:none;background:var(--paper);font-weight:bold}
+.neg{color:var(--red)}
+#msg{color:var(--red);min-height:1.6em;margin:6px 0 0}
+</style>
+</head>
+<body>
+<main>
+<div id="home">
+<div class="top"><h1>複式家計簿</h1><span class="tools"><a class="cam" id="goSearch" href="#search" aria-label="検索" title="検索"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg></a><a class="cam" id="goPhotos" href="#photos" aria-label="レシート写真" title="レシート写真"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></a></span></div>
+<p><button id="install" hidden>アプリをインストール</button></p>
+<p><button id="login" hidden>Googleでログイン</button> <small id="sync" role="status"></small></p>
+<label>表示する月<input type="month" id="month"></label>
+
+<section>
+<h2>記帳する</h2>
+<form id="form" class="form">
+<label>日付<input type="date" id="date" required></label>
+<div class="pick"><span>借方</span><span class="row"><select id="dr"></select><button type="button" id="drX">×</button></span><input id="drMemo" list="drItems" placeholder="メモ(例:ラーメン代)" autocomplete="off"><datalist id="drItems"></datalist></div>
+<div class="pick"><span>貸方</span><span class="row"><select id="cr"></select><button type="button" id="crX">×</button></span><input id="crMemo" list="crItems" placeholder="メモ(例:ラーメン代)" autocomplete="off"><datalist id="crItems"></datalist></div>
+<label>金額(円)<input type="number" id="amount" min="1" step="1" required></label>
+<button>記帳する</button>
+</form>
+<p id="msg" role="status"></p>
+<small>メモは借方・貸方のどちらにも付けられ、同じ科目で同じメモは同じ勘定として集計されます(全角半角や前後の空白は区別しません)。支出は借方に費用、貸方に支払元。収入は借方に入金先、貸方に収益。取り消しは借方と貸方を逆にします。開始残高の相手は元入金です。</small>
+</section>
+
+<section><h2>貸借対照表(BS) <small id="bsd"></small></h2><div class="bs" id="bs"></div></section>
+<section><h2>損益計算書(PL) <small id="pld"></small></h2><div class="bs" id="pl"></div></section>
+<section><h2>仕訳帳</h2><div class="scroll"><table id="journal"></table></div></section>
+
+<section>
+<h2>科目の追加とデータ</h2>
+<form id="acc" class="form">
+<label>科目名<input id="name" required></label>
+<label>区分<select id="type"><option value="A">資産</option><option value="L">負債</option><option value="R">収益</option><option value="E">費用(支出グループ)</option></select></label>
+<button>科目を追加</button>
+</form>
+<p><button id="export">バックアップを保存</button>
+<label>バックアップから復元<input type="file" id="import" accept=".json"></label></p>
+</section>
+</div>
+
+<div id="searchPage" hidden>
+<div class="top"><h1>検索</h1><a href="#home" class="back">← 家計簿に戻る</a></div>
+<section>
+<h2>検索する</h2>
+<form id="sform" class="form">
+<label style="grid-column:1/-1">検索ワード(複数は空白かカンマで区切る)<input id="sq" placeholder="例:食費 / ラーメン クレープ" autocomplete="off"></label>
+<label>期間(から)<input type="month" id="sfrom"></label>
+<label>期間(まで)<input type="month" id="sto"></label>
+</form>
+<small>科目名とメモ(借方・貸方)の両方から探します。空白のままなら全期間が対象です。</small>
+</section>
+<div id="sres"></div>
+</div>
+
+<div id="photosPage" hidden>
+<div class="top"><h1>レシート写真</h1><a href="#home" class="back">← 家計簿に戻る</a></div>
+<section>
+<h2>撮影する</h2>
+<label class="shotbtn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg> カメラを起動<input type="file" id="shot" accept="image/*" capture="environment"></label>
+<p><small id="pstatus" role="status"></small></p>
+</section>
+<section><h2>未記録の写真 <small id="pcount"></small></h2><div id="photosNew" class="photos"></div></section>
+<section><h2>記録済みの写真 <small id="pdcount"></small></h2><div id="photosDone" class="photos"></div></section>
+</div>
+<dialog id="viewer"><img id="vimg" alt="レシート"><p id="vinfo"></p>
+<div class="vbtn"><button type="button" id="vrec"></button><button type="button" id="vdel">削除</button><button type="button" id="vclose">閉じる</button></div></dialog>
+</main>
 <script>
-const SUBJ='国語,数学,英語,物理,化学,生物,地学,世界史,日本史,倫理,政経,地理,情報'.split(',');
-const WHEN=['なし','出したとき','攻撃するとき','自分の番の始め','常時','置き土産'];
-const WHO=['自分','味方全員','相手全員','相手1体','自分プレイヤー','相手プレイヤー'];
-const WHAT=['攻撃力アップ','回復','ダメージ','カードを引く','被ダメージ軽減'];
-const mk=(id,name,gender,vibe,club,stream,role,hp,subj,weak,fx={})=>({id,name,kind:'生徒',gender,vibe,club,stream,role,hp,subj,weak,photo:'',fx:{when:'なし',who:'自分',what:'攻撃力アップ',value:1,filter:'',filters:[],fmode:'or',...fx}});
-const ev=(name,cond,atk=0,hp=0)=>({name,cond,atk,hp});
-const DEF={rules:{hp:30,hand:4,field:3,plays:1,every:4,weak:1.5,many:4,penalty:2,copies:5,maxCost:10},
-cards:[mk('a','深夜の化学者','男子','陰キャ','帰宅部','理系','攻撃',8,{化学:5,数学:3},'国語',{when:'出したとき',what:'ダメージ',value:2}),
-mk('b','声が大きい体育委員','男子','陽キャ','運動部','文系','攻撃',11,{日本史:3,英語:2},'数学',{when:'出したとき',who:'味方全員',value:1,filter:'陽キャ'}),
-mk('c','保健室の常連','女子','陰キャ','文化部','文系','回復',9,{国語:4,生物:3},'物理'),
-mk('d','教室の太陽','女子','陽キャ','運動部','理系','回復',8,{英語:4},'化学',{when:'出したとき',who:'自分プレイヤー',what:'回復',value:3}),
-mk('e','無言の秀才','女子','陰キャ','文化部','理系','攻撃',7,{数学:6,物理:4},'日本史'),
-mk('f','遅刻の帝王','男子','陽キャ','帰宅部','文系','攻撃',10,{地理:4,政経:3},'英語',{when:'出したとき',who:'自分',what:'カードを引く',value:1}),
-mk('g','情報室の主','男子','陰キャ','文化部','理系','攻撃',9,{情報:5},'倫理'),
-mk('h','熱血担任','男子','陽キャ','運動部','文系','攻撃',13,{倫理:4,世界史:4},'地学',{when:'出したとき',who:'相手全員',what:'ダメージ',value:1})],
-events:[ev('体育祭','運動部',2),ev('文化祭','文化部',2),ev('修学旅行','陽キャ',2),ev('テスト返却','全員',0,-2),ev('昼休み','全員',0,2),ev('理系模試','理系',2),ev('文系模試','文系',2),...SUBJ.map(s=>ev(s+'の小テスト',s,3))]};
-DEF.decks=[0,1].map(()=>Object.fromEntries(DEF.cards.map(c=>[c.id,5])));
-Object.assign(DEF.rules,{deck:40,approve:1,rate:50});
-let D=structuredClone(DEF),G=null,sel=null;
-try{D=JSON.parse(localStorage.cb)||D}catch(e){}
-const save=()=>{try{localStorage.cb=JSON.stringify(D)}catch(e){alert('保存できません。写真を減らしてください')}};
-const $=s=>document.querySelector(s),R=()=>D.rules;
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const opts=(a,v)=>a.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');
-const btn=(t,f,off)=>`<button onclick="${f}" ${off?'disabled':''}>${t}</button>`;
-let UP=null;
-const view=(h,up=back)=>{UP=up;$('#app').innerHTML=h;const b=$('#bk');if(b){b.hidden=!up;$('#nav').hidden=up===null&&!!$('#em')}$('#net').textContent='';const me_=$('#me');if(me_){me_.hidden=/row field|id="mull"|手札を見る/.test(h);me_.innerHTML=avatar(U?.icon,U?.name||'?')}scrollTo(0,0)};
-const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const norm=c=>{const n=x=>+x||0;c.id=String(c.id).replace(/[^\w-]/g,'');c.hp=n(c.hp)||1;
- c.moves=(c.moves||Object.entries(c.subj||{}).map(([sub,pow],i)=>({name:sub+'アタック',sub,pow,cost:i+1}))).map(m=>({name:String(m.name),sub:String(m.sub),pow:n(m.pow),cost:n(m.cost)}));
- delete c.subj;c.weak=[].concat(c.weak||[]);c.desc=c.desc||'';c.sp={name:'',cost:2,kind:'なし',value:3,arg:'眠り',text:'',...c.sp};c.sp.cost=n(c.sp.cost);c.sp.value=n(c.sp.value);c.cost=n(c.cost??Math.min(5,Math.ceil(c.hp/4)));c.fx={name:'',text:'',fmode:'or',...c.fx};const fl=Array.isArray(c.fx.filters)?c.fx.filters:[].concat(c.fx.filter||[]).filter(Boolean);c.fx.filters=[...new Set(fl)];c.fx.fmode=c.fx.fmode==='and'?'and':'or';c.fx.value=n(c.fx.value);
- if(['反撃','身代わり'].includes(c.fx.what)){if(c.fx.when!=='なし'){if(c.fx.what==='反撃')c.counter=c.fx.value;else{c.cover=true;c.coverF=c.fx.filters;c.coverMode=c.fx.fmode}}c.fx={...c.fx,when:'なし',what:'攻撃力アップ',filters:[],filter:''}}
- c.counter=n(c.counter);c.cover=!!c.cover;c.coverF=c.coverF||[];return c};
-const ATTR=['男子','女子','陰キャ','陽キャ','運動部','文化部','帰宅部','理系','文系','生徒','先生'];
-const SP=['なし','追加ダメージ','状態付与','盤面変化','耐性'];
-const mark=n=>n<1?'⓪':n<=20?String.fromCharCode(0x245F+n):'('+n+')';
-DEF.cards[0].sp={name:'爆発実験',cost:3,kind:'追加ダメージ',value:4};DEF.cards[2].sp={name:'子守歌',cost:2,kind:'状態付与',arg:'眠り'};DEF.cards[4].sp={name:'冷静沈着',kind:'耐性',arg:'陽キャ'};
-const IT=['攻撃アップ','攻撃倍率','被ダメージ軽減','回復','属性無効','ドロー','敵を破壊','敵にダメージ','敵のコストを削る'];
-const TRIG=['相手がカードを出したとき','相手が攻撃したとき'];
-const item=(id,name,type,cost,eff,value,arg='')=>({id,name,type,cost,eff,value,arg,trig:TRIG[1],grave:false,photo:'',desc:''});
-const SAMPLES=[item('i1','数学の参考書','item',1,'攻撃アップ',2,'数学'),item('i2','購買のパン','item',1,'回復',4),item('i3','抜き打ち小テスト','trap',2,'敵にダメージ',3)];
-DEF.cards.push(...SAMPLES);
-if(!localStorage.cb)D=structuredClone(DEF);
-if(!D.items){D.items=1;SAMPLES.forEach(x=>D.cards.some(c=>c.id===x.id)||D.cards.push(structuredClone(x)))}
-D.rules={...DEF.rules,...D.rules};D.cards.forEach(norm);D.dirty=D.dirty||{};
-const meId=()=>U?.uid||'local';
-const savedOf=()=>((D.savedBy=D.savedBy||{})[meId()]=D.savedBy[meId()]||{});
-const madeOf=()=>((D.madeBy=D.madeBy||{})[meId()]=D.madeBy[meId()]||{});
-function migrateStore(){D.savedBy=D.savedBy||{};D.madeBy=D.madeBy||{};if(D.by){for(const[k,v]of Object.entries(D.by)){D.savedBy[k]={...v.saved,...D.savedBy[k]};D.madeBy[k]={...v.made,...D.madeBy[k]}}delete D.by}if(D.saved){D.savedBy.local={...D.saved,...D.savedBy.local};delete D.saved}if(D.made){Object.entries(D.made).forEach(([id,c])=>{const by=c?.by||'local';(D.madeBy[by]=D.madeBy[by]||{})[id]=c});delete D.made}}
-migrateStore();
-const has=(c,f)=>!f||f==='全員'||[c.gender,c.vibe,c.club,c.stream,c.role,c.kind].includes(f)||c.moves.some(m=>m.sub===f);
-const fxList=f=>Array.isArray(f?.filters)?f.filters:[].concat(f?.filter||[]).filter(Boolean);
-const matchFx=(c,f)=>{const fs=fxList(f);if(!fs.length)return true;return f.fmode==='and'?fs.every(x=>has(c,x)):fs.some(x=>has(c,x))};
-const fltText=f=>{const fs=fxList(f);return fs.length?fs.join(f.fmode==='and'?'＆':'・'):''};
-const fxText=f=>{if(f.text)return f.text;const fl=fltText(f),tag=fl?`（${fl}）`:'';if(f.what==='反撃')return`${f.when}、反撃 ${f.value}`;if(f.what==='身代わり')return`${f.when}、${f.who}の身代わり${tag}`;return`${f.when}、${f.who}に${f.what} ${f.value}${tag}`};
-const spText=p=>p.text||({追加ダメージ:`相手1体に${p.value}ダメージ`,状態付与:`相手1体を${p.arg}にする`,盤面変化:`イベントを「${p.arg}」に変える`,耐性:`${p.arg}からのダメージを半分にする`}[p.kind]||'');
-const V=[];
-const itemText=c=>`${c.type==='trap'?c.trig+'、':''}${c.arg?c.arg+'：':''}${c.eff} ${c.value}${c.grave?'×墓地の枚数':''}`;
-const face=(c,act='',cls='',label='')=>c.type?`<div class="card ${c.type==='trap'?'tr':'it'} ${cls}" onclick="show(${V.push({c,act,label})-1})"><div class="top"><span class="cost">${c.cost}</span><span class="n">${esc(c.name)}</span></div><div class="pic">${c.photo?`<img src="${esc(c.photo)}">`:''}</div><div class="fx">${c.type==='trap'?'トラップ':'アイテム'}<br>${esc(itemText(c))}</div></div>`:`<div class="card ${cls}" onclick="show(${V.push({c,act,label})-1})"><div class="top"><span class="cost">${c.cost}</span><span class="n">${esc(c.name)}</span><span>HP${c.cur??c.hp}</span><span class="icon" style="color:${c.role==='回復'?'#1c9a4a':'#d32f2f'}">${c.role==='回復'?'♥':'🗡\uFE0E'}</span></div>
-<div class="pic">${c.photo?`<img src="${esc(c.photo)}">`:''}</div><div class="fx">${c.haste?'<b>⚡速攻</b> ':''}${c.counter?`<b>↩反撃${c.counter}</b> `:''}${c.cover?'<b>🛡身代わり</b> ':''}${c.fx.when!=='なし'?`<b>✨${esc(c.fx.name||'特殊効果')}</b><br>${esc(fxText(c.fx))}`:''}${c.sleep?' 💤眠り':''}${c.poison?' ☠毒':''}</div>
-${c.moves.slice(0,2).map(m=>`<div class="mv"><span>${mark(m.cost)} ${esc(m.name)}</span><span>${m.pow+(c.boost||0)+aura(c,'攻撃力アップ')}</span></div>`).join('')}
-${c.sp.kind!=='なし'?`<div class="mv sp"><span>${c.sp.kind==='耐性'?'常時':mark(c.sp.cost)} ★${esc(c.sp.name||'専用技')}</span></div>`:''}
-<div class="wk">弱点 ${esc(c.weak.join('・')||'なし')}</div>
-<div class="at">${[c.gender,c.vibe,c.club,c.stream].map((a,i)=>`<i style="color:${['#2563c9','#c2571a','#1c7a4a','#6b2fa0'][i]}">${esc(a[0])}</i>`).join('')}</div></div>`;
-const TERMS={常時:'場にいる間ずっと働き、場を離れると消える。回復・ダメージ・ドローは自分の番の始めに毎回起きる。',置き土産:'このカードが墓地に行くときに発動する。',反撃:'攻撃されたとき、攻撃してきた相手にダメージを返す。',身代わり:'味方が攻撃されたとき、代わりにダメージを受ける。守る相手を属性でしぼれる。',速攻:'場に出たターンから行動できる。',コスト:'カードを出す、技を使うときに払う。自分の番ごとに回復し、上限が1ずつ増える。',HP:'0になると場からなくなる。',弱点:'弱点の科目の技、または弱点の属性を持つキャラからの攻撃はダメージが増える。',特殊効果:'決まったタイミングで自動で発動する。',追加ダメージ:'技とは別のダメージを与える専用技。',眠り:'次の番は行動できない。',毒:'持ち主の番が来るたびHPが1減る。',盤面変化:'場のイベントを切り替える。',耐性:'指定の科目や属性からのダメージが半分になる。常に有効。'};
-function show(i){const{c,act,label}=V[i],p=c.sp||{kind:'なし'},keys=[];if(c.fx&&['常時','置き土産'].includes(c.fx.when))keys.push(c.fx.when);if(c.counter)keys.push('反撃');if(c.cover)keys.push('身代わり');if(c.haste)keys.push('速攻');if(c.type)keys.push(c.type==='trap'?'トラップ':'アイテム');else{if(p.kind==='状態付与')keys.push(p.arg);else if(p.kind!=='なし')keys.push(p.kind);if(c.sleep)keys.push('眠り');if(c.poison)keys.push('毒')}
- const T={...TERMS,アイテム:'使うとすぐ効果が出て、墓地に置かれる。',トラップ:'伏せておき、条件を満たすと自動で発動する。'};
- $('#ov').innerHTML=`<div class="mid">${face(c)}<p>${label?btn(label,act?`hide();${act}`:'',!act):''}${btn('閉じる','hide()')}${D.room&&c.pending?`<br>賛成${c.yes||0}・反対${c.no||0}（必要な賛成 ${c.need||1}）<br>${btn('承認',`vote('${c.id}',1)`)}${btn('却下',`vote('${c.id}',-1)`)}`:''}</p></div><div class="l">${p.kind!=='なし'?`<h3>専用技</h3><p><b>★${esc(p.name)}</b><br>${esc(spText(p))}</p>`:''}${keys.length?'<h3>用語</h3>':''}${keys.map(k=>`<p><b>${esc(k)}</b><br>${TERMS[k]||T[k]||''}</p>`).join('')}</div>
- <div><h3>${c.type?'カード':'キャラ'}説明</h3><p>${esc(c.desc||'まだ説明がありません。')}</p>${(c.moves||[]).slice(2).map(m=>`<p>${mark(m.cost)} ${esc(m.name)} ${m.pow}</p>`).join('')}</div>`;$('#ov').hidden=false}
-const hide=()=>$('#ov').hidden=true;
+const $ = id => document.getElementById(id);
+const KEY = 'kakeibo-v1';
+const defaults = {A:['現金','普通預金','電子マネー','投資'],L:['クレジットカード','ローン'],N:['元入金'],R:['給与','その他収入'],E:['食費','住居費','水道光熱費','通信費','交通費','日用品','娯楽費','その他支出']};
+let data = {accounts:Object.entries(defaults).flatMap(([t,ns])=>ns.map(n=>({name:n,type:t}))),entries:[]};
+let canSave = true;
+try { const s = localStorage.getItem(KEY); if (s) data = JSON.parse(s); }
+catch { canSave = false; }
 
-// 対戦
-const avatar=(icon,name)=>String(icon||'').startsWith('data:image/')?`<img class="av" src="${esc(icon)}" alt="${esc(name)}">`:`<div class="av">${esc(String(name)[0])}</div>`;
-function who(i,note=''){const u=G.online?seats[i]:i===0?U:null,name=u?.name||`プレイヤー${i+1}`;return `<div class="who">${avatar(u?.icon,name)}<div class="hp">${G.ps[i].hp}</div><span>${esc(name)}${note}</span></div>`}
-let Q=0,pend=null;
-let NEXT=0;function anim(t,k=''){const d=document.createElement('div'),ms={ev:2800,start:2400}[k]||900,now=Date.now(),wait=Math.max(0,NEXT-now);NEXT=now+wait+ms*.8;d.className='an '+k;d.textContent=t;d.style.animationDuration=ms+'ms';d.style.animationDelay=wait+'ms';document.body.append(d);d.onanimationend=()=>d.remove()}
-const count=p=>Object.entries(D.decks[p]).reduce((s,[id,n])=>s+(D.cards.some(c=>c.id===id&&!(D.room&&c.pending))?n:0),0);
-function draw(p,n=1){while(n--){if(p.deck.length)p.hand.push(p.deck.pop());else p.hp-=2}}
-function start(on){if([0,1].some(p=>count(p)!==R().deck))return alert('2人ともデッキをルールの枚数にしてください');
- G={online:on===true,turn:0,n:1,event:null,log:'',ps:[0,1].map(i=>{const deck=shuffle(Object.entries(D.decks[i]).flatMap(([id,n])=>{const c=D.cards.find(c=>c.id===id&&!(D.room&&c.pending));return c?Array.from({length:n},()=>structuredClone(c)):[]}));const p={mull:true,grave:[],traps:[],t:0,mana:0,hp:R().hp,deck,hand:[],field:[]};draw(p,R().hand);return p})};begin();anim('対戦開始！','start');anim('手札を配りました')}
-const me=()=>G.ps[G.turn],foe=()=>G.ps[1-G.turn];
-function begin(){sel=null;pend=null;G.played=0;const p=me();p.t++;p.mana=Math.max(0,Math.min(R().maxCost,p.t)-(p.drain||0));p.drain=0;if(!p.mull)draw(p);me().field.forEach(c=>{c.ready=!c.sleep;c.sleep=0;if(c.poison)c.cur--;if(c.cur>0)effect(c,'自分の番の始め')});clean();
- if(G.online){if(!over())board();return}view(`<h2>プレイヤー${G.turn+1}の番</h2><p>端末を渡してください。</p>${btn('手札を見る',"board();anim('ドロー！')")}`);if(over())return}
-function effect(c,when,own=me()){const f=c.fx,tick=f.when==='常時'&&when==='自分の番の始め'&&['回復','ダメージ','カードを引く'].includes(f.what);if(f.when!==when&&!tick)return;if(['反撃','身代わり'].includes(f.what))return;const v=+f.value,opp=G.ps[1-G.ps.indexOf(own)];
- if(f.what==='カードを引く')return draw(own,v);
- if(f.who.endsWith('プレイヤー')){const p=f.who[0]==='自'?own:opp;p.hp+=f.what==='回復'?v:f.what==='ダメージ'?-v:0;return}
- let t=f.who==='自分'?[c]:f.who==='味方全員'?own.field:opp.field;t=t.filter(x=>matchFx(x,f));
- if(f.who==='相手1体')t=shuffle([...t]).slice(0,1);
- t.forEach(x=>{if(f.what==='回復')x.cur=Math.min(x.hp,x.cur+v);else if(f.what==='ダメージ')x.cur-=v;else if(f.what==='被ダメージ軽減')x.guard=(x.guard||0)+v;else x.boost=(x.boost||0)+v})}
-function clean(){const dead=[];G.ps.forEach(p=>p.field=p.field.filter(c=>{if(c.cur>0)return true;p.grave.push(c);dead.push([c,p]);anim(c.name+' が墓地へ',dieDir(G.ps.indexOf(p)));return false}));dead.forEach(([c,p])=>effect(c,'置き土産',p));if(dead.length)clean()}
-function apply(x,t,by,foeP){const v=x.value*(x.grave?by.grave.length:1),e=x.eff;
- if(e==='ドロー')draw(by,v);else if(e==='敵のコストを削る'){if(foeP===me())foeP.mana=Math.max(0,foeP.mana-v);else foeP.drain=(foeP.drain||0)+v}
- else if(!t){if(e==='回復')by.hp=Math.min(R().hp,by.hp+v);return}else if(e==='攻撃アップ'){if(x.arg)(t.up=t.up||{})[x.arg]=(t.up[x.arg]||0)+v;else t.boost=(t.boost||0)+v}
- else if(e==='攻撃倍率')t.mult=v;else if(e==='被ダメージ軽減')t.guard=(t.guard||0)+v;else if(e==='回復')t.cur=Math.min(t.hp,t.cur+v);else if(e==='属性無効')t.block=x.arg;
- else if(e==='敵にダメージ')t.cur-=v;else if(e==='敵を破壊'&&(!x.arg||has(t,x.arg))&&t.cur<=v)t.cur=0}
-function trap(when,card,def=null){const o=foe(),i=o.traps.findIndex(x=>x.trig===when);if(i<0)return;const e=o.traps[i].eff;
- const t=e.startsWith('敵')?card:(def||(e==='回復'&&o.field.length?[...o.field].sort((a,b)=>(a.cur-a.hp)-(b.cur-b.hp))[0]:o.field[0]||null));
- if(!t&&['攻撃アップ','攻撃倍率','被ダメージ軽減','属性無効'].includes(e))return;
- const x=o.traps.splice(i,1)[0];anim('トラップ発動：'+x.name,'atk');apply(x,t,o,me());o.grave.push(x);clean()}
-function cover(target,side){return target?side.field.find(x=>x!==target&&x.cur>0&&x.cover&&matchFx(target,{filters:x.coverF||[],fmode:x.coverMode}))||null:null}
-function useItem(i,t){const p=me(),x=p.hand[i];if(x.cost>p.mana)return;const enemy=x.eff.startsWith('敵');p.mana-=x.cost;p.hand.splice(i,1);apply(x,t<0?null:(enemy?foe():p).field[t],p,foe());p.grave.push(x);pend=null;anim(x.name);clean();if(!over())board()}
-function over(){const l=G.ps.map(p=>p.hp<=0);if(!l[0]&&!l[1])return false;push();view(`<h2>${l[0]&&l[1]?'引き分け':`プレイヤー${l[0]?2:1}の勝ち`}</h2>${(G.online?btn('部屋に戻る','lobby()'):btn('もう一度','start()'))}`);return true}
-function play(i){const p=me(),c=p.hand[i];
- if(c.type){if(c.cost>p.mana)return;if(c.type==='trap'){p.mana-=c.cost;p.traps.push(...p.hand.splice(i,1));return board()}
-  if(['ドロー','敵のコストを削る'].includes(c.eff))return useItem(i,-1);pend=i;return board()}if(G.played>=R().plays||p.field.length>=R().field||c.cost>p.mana)return;p.mana-=c.cost;p.hand.splice(i,1);G.played++;
- const many=new Set(c.moves.map(m=>m.sub)).size>=R().many;c.cur=Math.max(1,c.hp-(many?R().penalty:0));c.ready=!!c.haste;p.field.push(c);effect(c,'出したとき');trap(TRIG[0],c);clean();if(!over())board()}
-function power(c,m){const e=G.event;return (m.pow+(c.boost||0)+(c.up?.[m.sub]||0)+aura(c,'攻撃力アップ')+(e&&has(c,e.cond)&&(!SUBJ.includes(e.cond)||e.cond===m.sub)?e.atk:0))*(c.mult||1)}
-function use(){const c=me().field[sel],m=c.moves[$('#mv').value];if(m.cost>me().mana){alert('コストが足りません');return}me().mana-=m.cost;c.ready=false;return[c,m]}
-function hurt(t,v,a,sub){const hit=w=>w===sub||(!SUBJ.includes(w)&&has(a,w));if(t.weak.some(hit))v=Math.ceil(v*R().weak);if(t.sp.kind==='耐性'&&hit(t.sp.arg))v=Math.ceil(v/2);if(t.block&&has(a,t.block))v=0;v=Math.max(0,v-(t.guard||0)-aura(t,'被ダメージ軽減'));t.cur-=v;return v}
-function attack(target){const u=use();if(!u)return;const[c,m]=u;effect(c,'攻撃するとき');anim(m.name+'！','atk');const def=target<0?null:foe().field[target];trap(TRIG[1],c,def);if(c.cur<=0){sel=null;clean();if(!over())board();return}let v=power(c,m),note='';
- if(target<0)foe().hp-=v;else{const sub=cover(def,foe()),hitT=sub||def;if(sub){anim('身代わり：'+sub.name);note=`（${sub.name}が身代わり）`}v=hurt(hitT,v,c,m.sub);if(hitT.counter>0&&c.cur>0){const rv=+hitT.counter;c.cur-=rv;anim(`反撃：${hitT.name} ${rv}ダメージ`,'atk');note+=`（反撃${rv}）`}}G.log=`${c.name}の${m.name}！ ${v}ダメージ${note}`;sel=null;clean();if(!over())board()}
-function special(t){const c=me().field[sel],p=c.sp;if(p.cost>me().mana)return alert('コストが足りません');me().mana-=p.cost;c.ready=false;const x=foe().field[t];
- if(p.kind==='追加ダメージ'){const sub=cover(x,foe());if(sub)anim('身代わり：'+sub.name);hurt(sub||x,p.value,c,'')}else if(p.kind==='状態付与')x[p.arg==='毒'?'poison':'sleep']=1;else G.event=D.events.find(e=>e.name===p.arg)||G.event;
- G.log=`${c.name}の専用技「${p.name}」！`;sel=null;clean();if(!over())board()}
-function heal(i){const u=use();if(!u)return;const[c,m]=u,v=power(c,m);
- if(i<0)me().hp=Math.min(R().hp,me().hp+v);else{const t=me().field[i];t.cur=Math.min(t.hp,t.cur+v)}G.log=`${c.name}の${m.name}！ ${v}回復`;sel=null;board()}
-function end(){G.turn=1-G.turn;G.n++;G.log='';
- if(D.events.length&&(G.n-1)%R().every===0){const e=G.event=D.events[Math.random()*D.events.length|0];G.log='イベント発生：'+e.name;anim(G.log,'ev');
-  G.ps.forEach(p=>p.field.forEach(c=>{if(has(c,e.cond))c.cur=Math.min(c.hp,c.cur+e.hp)}));clean()}
- begin()}
-function board(){push();const s=G.online?seat():G.turn,spec=s<0,v=spec?0:s,mine=!G.online||s===G.turn,p=G.ps[v],o=G.ps[1-v],a=mine?p.field[sel]:null;if(mine&&!spec&&p.mull)return mulligan(p);let act='';
- if(a){act=btn('閉じる','sel=null;board()');const p2=a.sp,l=`${mark(p2.cost)} ★${esc(p2.name)}`;act=(p2.kind==='盤面変化'?btn(l,'special()'):['追加ダメージ','状態付与'].includes(p2.kind)?o.field.map((c,i)=>btn(`${l}→${esc(c.name)}`,`special(${i})`)).join(''):'')+act+`<p>技 <select id="mv">${a.moves.map((m,i)=>`<option value="${i}">${esc(`${mark(m.cost)} ${m.name}（${m.sub} ${m.pow}）`)}</option>`).join('')}</select></p>`+(a.role==='回復'?btn('自分を回復','heal(-1)')+p.field.map((c,i)=>btn(esc(c.name)+'を回復',`heal(${i})`)).join(''):o.field.length?o.field.map((c,i)=>btn(esc(c.name)+'を攻撃',`attack(${i})`)).join(''):btn('相手プレイヤーを攻撃','attack(-1)'))}
- const pile=n=>`<div class="back pile">${n}</div>`,yard=q=>`<button class="yard" aria-label="墓地" onclick="showGrave(${G.ps.indexOf(q)})">${q.grave.length}</button>`;
- if(mine&&pend!==null){const x=p.hand[pend],T=(x.eff.startsWith('敵')?o:p).field;act=`<p>${esc(x.name)}の対象</p>`+T.map((c,i)=>btn(esc(c.name),`useItem(${pend},${i})`)).join('')+btn('やめる','pend=null;board()')}
- view(`<div class="bd"><p>${esc(G.log)}　イベント：${G.event?esc(`${G.event.name}（${G.event.cond} 攻撃+${G.event.atk} HP${G.event.hp}）`):'なし'}</p>
- <div class="side">${pile(o.deck.length)}<div>${yard(o)}<div class="row">${o.hand.map(c=>spec?face(c):'<div class="back"></div>').join('')}</div></div><span></span></div>${who(1-v)}
- <div class="row field">${o.field.map(c=>face(c)).join('')}</div><div class="row field">${p.field.map((c,i)=>face(c,mine&&c.ready?`sel=${i};board()`:'',sel===i?'sel':'',!mine?'':c.ready?'このカードで行動':'この番は行動できません')).join('')}</div><div class="act">${act}</div>
- ${who(v,spec?'（観戦中）':'')}
- <div class="side"><div class="back pile" style="background:#2563c9">${p.mana}/${Math.min(R().maxCost,p.t)}</div><div class="row hand">${p.hand.map((c,i)=>face(c,mine&&(c.type||G.played<R().plays&&p.field.length<R().field)&&c.cost<=p.mana?`play(${i})`:'','',!mine?'':c.cost>p.mana?'コストが足りません':c.type==='trap'?'伏せる':c.type?'使う':'場に出す')).join('')}</div><div>${pile(p.deck.length)}${yard(p)}</div></div>${spec&&o.traps.length?`<p>相手の伏せ：${o.traps.map(x=>esc(x.name)).join('、')}</p>`:''}${p.traps.length?`<p>伏せ中：${p.traps.map(x=>esc(x.name)).join('、')}</p>`:''}${mine?btn('番を終える','end()'):`<p>プレイヤー${G.turn+1}の番です</p>`}${!G.online||s>=0?btn('対戦を解散','dissolve()'):''}</div>`)}
+// 端末間で統合できるように、記帳にIDを付ける(古いデータは内容から決める)
+function normalize(d) {
+  const seen = {};
+  for (const e of d.entries) if (!e.id) {
+    const k = [e.date,e.dr,e.cr,e.amount,e.memo,e.item].join('|');
+    e.id = `old|${k}|${seen[k] = (seen[k] || 0) + 1}`;
+  }
+  d.deleted ||= [];
+  return d;
+}
+normalize(data);
+const byId = (a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+const monthOf = e => e.date.slice(0,7);
+const keys = () => ['accounts', ...new Set([...data.entries.map(monthOf), ...data.deleted.map(x => x.m)])];
+function part(key) {
+  if (key === 'accounts') return JSON.stringify([...data.accounts].sort((a,b) => a.name < b.name ? -1 : 1));
+  return JSON.stringify({entries:data.entries.filter(e => monthOf(e) === key).sort(byId), deleted:data.deleted.filter(x => x.m === key).sort(byId)});
+}
+function mergeData(accounts, entries, deleted) {
+  for (const a of accounts) {
+    const i = data.accounts.findIndex(x => x.name === a.name);
+    if (i < 0) data.accounts.push(a);
+    else if ((a.at || 0) > (data.accounts[i].at || 0)) data.accounts[i] = a;
+  }
+  const gone = new Set(data.deleted.map(x => x.id));
+  for (const x of deleted) if (!gone.has(x.id)) { gone.add(x.id); data.deleted.push(x); }
+  const have = new Set(data.entries.map(e => e.id));
+  data.entries = [...data.entries, ...entries.filter(e => !have.has(e.id))].filter(e => !gone.has(e.id));
+}
+function persist() {
+  try { if (!canSave) throw 0; localStorage.setItem(KEY, JSON.stringify(data)); return true; }
+  catch { return false; }
+}
+window.kakeibo = { keys, part, onChange() {}, merge(key, json) {
+  const before = JSON.stringify(data), v = JSON.parse(json);
+  if (key === 'accounts') mergeData(v, [], []); else mergeData([], v.entries, v.deleted);
+  if (JSON.stringify(data) !== before) { persist(); setKind(); render(); }
+}};
 
-// オンライン（Firebase REST）
-const KEY='AIzaSyAWP2ZnZnEaU-WTahsxJW0D_oeTWzvd0QE',DB='https://acardgame-7480c-default-rtdb.firebaseio.com';
-let U=null,ES=null,seats={},last='';
-try{U=JSON.parse(localStorage.cbu)}catch(e){}
-const J=async(u,o)=>{const r=await fetch(u,o),d=await r.json();if(!r.ok)throw new Error(d.error?.message||d.error||r.status);return d};
-const keepU=(uid,token,ref,name,email=U?.email||'')=>{U={uid,token,ref,name,email,exp:Date.now()+3e6};localStorage.cbu=JSON.stringify(U)};
-async function token(){if(Date.now()>U.exp){const d=await J('https://securetoken.googleapis.com/v1/token?key='+KEY,{method:'POST',body:new URLSearchParams({grant_type:'refresh_token',refresh_token:U.ref})});keepU(U.uid,d.id_token,d.refresh_token,U.name,U.email)}return U.token}
-const db=async(p,method='GET',body)=>J(`${DB}/${p}.json?auth=${await token()}`,{method,body:body===undefined?undefined:JSON.stringify(body)});
-const ERR={INVALID_EMAIL:'メールアドレスの形が正しくありません',EMAIL_EXISTS:'このメールは登録済みです。「ログイン」を使ってください',INVALID_LOGIN_CREDENTIALS:'メールかパスワードが違います',MISSING_PASSWORD:'パスワードを入れてください',EMAIL_NOT_FOUND:'このメールは登録されていません',MISSING_EMAIL:'メールを入れてください',TOO_MANY_ATTEMPTS_TRY_LATER:'しばらく待ってからやり直してください'};
-const fail=e=>alert(ERR[e.message]||'通信に失敗しました：'+e.message);
-async function resetPw(em){const email=String(em??$('#em')?.value??'').normalize('NFKC').replace(/\s/g,'');if(!email)return alert('メールを入れてください');try{await J('https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestType:'PASSWORD_RESET',email})});alert('パスワード再設定のメールを送りました。受信箱（迷惑メールも）を確認してください')}catch(e){fail(e)}}
-async function login(isNew){try{const email=$('#em').value.normalize('NFKC').replace(/\s/g,''),password=$('#pw').value,name=$('#nm').value.trim()||email.split('@')[0];
- const d=await J(`https://identitytoolkit.googleapis.com/v1/accounts:${isNew?'signUp':'signInWithPassword'}?key=${KEY}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,returnSecureToken:true})});
- keepU(d.localId,d.idToken,d.refreshToken,name,email);if(isNew)await db(`users/${U.uid}/name`,'PUT',name);else U.name=await db(`users/${U.uid}/name`)||name;U.icon=await db(`users/${U.uid}/icon`)||'';localStorage.cbu=JSON.stringify(U);await loadMine();home()}catch(e){fail(e)}}
-function loginView(){view(`<h1>自作カードゲーム</h1>${langSel()}<label>メール <input id="em" type="email"></label><label>パスワード（6文字以上） <input id="pw" type="password"></label><label>表示名（新規登録のとき） <input id="nm"></label>${btn('ログイン','login()')}${btn('新規登録','login(true)')}<p>${btn('パスワードを忘れた方（再設定）','resetPw()')}</p><p>${btn('ログインせずにオフラインで遊ぶ','home()')}</p>`,null)}
-function exitRoom(){ES?.close();if(G?.online)G=null;seats={};last='';had=false;if(!D.room)return;if(U)rawFetch(`${DB}/rooms/${D.room}/seen/${U.uid}.json?auth=${U.token}`,{method:'DELETE'}).catch(()=>{});D.rd={...D.rd,[D.room]:D.decks};Object.assign(D,D.local);delete D.local;delete D.room;D.dirty={};save()}
-function logout(){exitRoom();U=null;localStorage.removeItem('cbu');loginView()}
-async function setIcon(el){try{const icon=await crop(el,160,160);if(!icon)return;await db(`users/${U.uid}/icon`,'PUT',icon);U.icon=icon;localStorage.cbu=JSON.stringify(U);account()}catch(e){fail(e)}}
-function home(){exitRoom();view(`<h1>自作カードゲーム</h1><button class="big" onclick="online()">オンライン対戦</button><button class="big" onclick="offline()">オフライン対戦</button>`,null)}
-const menu=()=>btn('カード','cards()')+btn('デッキ','deck()')+btn('ルール','settings()');
-function offline(){exitRoom();view(`<h2>オフライン対戦</h2><p>1台を交互に回して遊びます。</p>${btn('対戦を始める','start()')}${G?btn('対戦に戻る','board()'):''}<p>${menu()}</p>`,home)}
-const back=()=>D.room?lobby():offline();
-async function online(){if(!U)return loginView();if(D.room)return lobby();
- try{const ids=Object.keys(await db(`users/${U.uid}/rooms`)||{}),get=(id,k)=>db(`rooms/${id}/${k}`);
- const rooms=await Promise.all(ids.map(async id=>{try{const[name,cf,created,icons,mem]=await Promise.all(['data/name','data/conf','data/created','data/icons','members'].map(k=>get(id,k))),r={...DEF.rules,...JSON.parse(cf||'{}').rules};
- return `<button class="room" onclick="enter('${esc(id)}')"><b>${esc(name)}</b><br>HP ${+r.hp}　デッキ ${+r.deck}枚　コスト上限 ${+r.maxCost}<br>${Object.entries(mem||{}).map(([u,n])=>avatar(icons?.[u],n)).join('')}<br>作成日 ${created?new Date(created).toLocaleDateString(LANG):'不明'}</button>`}catch(e){return `<p>削除されたか、読み込めない部屋です ${btn('一覧から消す',`forget('${esc(id)}')`)}</p>`}}));
- view(`<h2>オンライン対戦</h2>${rooms.join('')||'<p>まだ部屋がありません。</p>'}<label>新しい部屋の名前<input id="rn"></label>${btn('部屋を追加','create()')}<label>招待コード <input id="code"></label>${btn('参加する',"enter($('#code').value.trim())")}`,home)}catch(e){fail(e)}}
-const conf=()=>JSON.stringify({rules:D.rules,events:D.events});
-async function create(){try{const name=$('#rn').value.trim()||'部屋',id=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join('');
- await db(`rooms/${id}/members/${U.uid}`,'PUT',U.name);await db(`rooms/${id}/data`,'PUT',{name,owner:U.uid,created:Date.now(),conf:conf(),cards:Object.fromEntries(D.cards.map(c=>[c.id,JSON.stringify(c)]))});enter(id)}catch(e){fail(e)}}
-async function enter(id){if(!/^[0-9a-f]{24}$/.test(id))return alert('招待コードを確認してください');
- try{await db(`rooms/${id}/members/${U.uid}`,'PUT',U.name);const d=await db(`rooms/${id}/data`);if(!d)throw new Error('部屋がありません');
- await db(`users/${U.uid}/rooms/${id}`,'PUT',d.name);if(!d.owner){await db(`rooms/${id}/data/owner`,'PUT',U.uid)}if(U.icon)await db(`rooms/${id}/data/icons/${U.uid}`,'PUT',U.icon);exitRoom();D.local={cards:D.cards,rules:D.rules,events:D.events,decks:D.decks};D.decks=structuredClone(D.rd?.[id]||D.decks);D.room=id;D.dirty={};await sync();watch();lobby()}catch(e){fail(e)}}
-const leave=()=>{exitRoom();online()};
-async function sync(){if(!D.room||!U)return;const at=`rooms/${D.room}/data`;try{
- for(const id in D.dirty){const c=D.cards.find(c=>c.id===id);await db(`${at}/cards/${id}`,c?'PUT':'DELETE',c&&JSON.stringify(c));delete D.dirty[id]}
- const d=await db(at);D.cards=Object.values(d.cards||{}).map(x=>norm(JSON.parse(x)));D.isOwner=d.owner===U.uid;D.owner=d.owner;D.roomName=d.name;
- const size=Object.keys(await db(`rooms/${D.room}/members`)||{}).length,rate={...DEF.rules,...JSON.parse(d.conf).rules}.rate,need=Math.max(1,Math.ceil(size*Math.min(100,rate)/100));
- for(const c of D.cards.filter(c=>c.pending)){const v=Object.values(d.votes?.[c.id]||{}).filter(v=>v.rev===c.rev);c.yes=v.filter(v=>v.v>0).length;c.no=v.length-c.yes;c.need=need;if(c.yes>=need){c.pending=false;await db(`${at}/cards/${c.id}`,'PUT',JSON.stringify(c))}}const f=JSON.parse(d.conf);D.rules={...DEF.rules,...f.rules};D.events=f.events;save();$('#net').textContent='部屋のデータを読み込みました'}catch(e){$('#net').textContent='同期できませんでした：'+e.message}}
-const saveConf=()=>db(`rooms/${D.room}/data/conf`,'PUT',conf()).then(()=>alert('部屋に保存しました'),fail);
-const seat=()=>[0,1].find(i=>seats[i]?.uid===U?.uid)??-1;
-const ser=()=>JSON.stringify(G,(k,v)=>k==='photo'?undefined:v);
-function push(){if(!G?.online||!D.room)return;const x=ser();if(x!==last){last=x;db(`rooms/${D.room}/live/game`,'PUT',x).catch(fail)}}
-async function pull(){try{const d=await db(`rooms/${D.room}/live`)||{};seats=d.seats||{};if(d.game)had=true;else if(had){had=false;last='';if(G?.online){G=null;if($('.field')||$('#lobby')||$('#mull')){lobby();$('#net').textContent='対戦が解散されました'}return}}const shown=$('.field')||$('#lobby')||$('#mull');
- if(d.game&&d.game!==last){const old=G?.online?G:null;last=d.game;G=JSON.parse(d.game,(k,v)=>{if(v&&v.id){const c=D.cards.find(c=>c.id===v.id);if(c)v.photo=c.photo}return v});sel=pend=null;if(shown){if(!over()){board();
-  if(!old||old.n>G.n){if(G.n===1)anim('対戦開始！','start')}else G.ps.forEach((p,i)=>p.grave.slice(old.ps[i].grave.length).forEach(c=>anim(c.name+(c.type?'':' が墓地へ'),dieDir(i))));
-  if(G.log&&(!old||old.log!==G.log||old.n!==G.n))anim(G.log,G.log.startsWith('イベント発生')?'ev':'')}}}else if($('#lobby'))lobby()}catch(e){$('#net').textContent='受信できませんでした：'+e.message}}
-async function watch(){ES?.close();if(!D.room||!U)return;ES=new EventSource(`${DB}/rooms/${D.room}/live.json?auth=${await token()}`);let t;const f=()=>{clearTimeout(t);t=setTimeout(pull,200)};ES.addEventListener('put',f);ES.addEventListener('patch',f);ES.addEventListener('auth_revoked',()=>{U.exp=0;watch()})}
-function lobby(){const s=seat();view(`<div id="lobby"><h2>${esc(D.roomName||'部屋')}</h2><p>招待コード：<b>${esc(D.room)}</b></p><p>${menu()}</p>${[0,1].map(i=>`<p>プレイヤー${i+1}：${esc(seats[i]?.name||'空席')} ${seats[i]?(i===s?btn('席を立つ',`stand(${i})`):''):btn('ここに座る',`sit(${i})`,s>=0)}</p>`).join('')}
- <p>座る前に「デッキ」でルールの枚数を組んでください。座らなければ観戦です。</p>${s>=0?btn('対戦を始める','begin2()',!(seats[0]&&seats[1])):''}${G?.online?btn(s<0?'観戦する':'対戦に戻る','board()'):''}<p>${btn('カードとルールを再読み込み','sync()')}${s>=0&&G?.online?btn('対戦を解散','dissolve()'):''}<h3>名簿</h3><div id="roster"></div>${btn('部屋を出る','leave()')}${D.isOwner?btn('部屋を削除','dropRoom()'):''}</p></div>`,leave)}
-async function sit(i){if(count(0)!==R().deck)return alert('デッキ（プレイヤー1）をルールの枚数にしてください');try{if(await db(`rooms/${D.room}/live/seats/${i}`))return pull();await db(`rooms/${D.room}/live/seats/${i}`,'PUT',{uid:U.uid,name:U.name,icon:U.icon||'',deck:JSON.stringify(D.decks[0])});pull()}catch(e){fail(e)}}
-const stand=i=>db(`rooms/${D.room}/live/seats/${i}`,'DELETE').then(pull,fail);
-async function begin2(){await sync();const mine=D.decks;D.decks=[0,1].map(i=>JSON.parse(seats[i].deck));start(true);D.decks=mine;save()}
-// カード編集
-function cards(){const list=w=>D.cards.map((c,i)=>!!c.pending===w?face(c,`edit(${i})`,'','編集する'):'').join('')||'<p>ありません。</p>';
- view(`<h2>カード</h2>${btn('キャラを作る','edit()')+btn('アイテム・トラップを作る','editItem()')}${D.room?`<h3>未承認カード</h3><div class="row">${list(true)}</div><h3>承認カード</h3>`:''}<div class="row">${list(false)}</div>`)}
-function editItem(i){E={i,c:structuredClone(D.cards[i]||item('i'+Date.now(),'','item',1,'回復',3))};const c=E.c,sl=(l,k,a,v)=>`<label>${l} <select id="${k}">${opts(a,v)}</select></label>`,inp=(l,k,v)=>`<label>${l} <input id="${k}" value="${esc(v)}"></label>`;
- view(`<h2>アイテム・トラップ編集</h2>${inp('名前','name',c.name)}${sl('種類','type',['item','trap'],c.type)}${inp('コスト','cost',c.cost)}${sl('効果（回復や強化のトラップは味方が対象）','eff',IT,c.eff)}${inp('数値（破壊はこのHP以下）','value',c.value)}${sl('科目・属性（空欄は指定なし）','arg',['',...SUBJ,...ATTR],c.arg)}${sl('発動条件（トラップ）','trig',TRIG,c.trig)}<label><input type="checkbox" id="gr" ${c.grave?'checked':''}>数値に墓地の枚数を掛ける</label><label>説明<textarea id="desc" rows="4">${esc(c.desc)}</textarea></label><label>写真 <input type="file" accept="image/*" onchange="photo(this)"></label>${btn('保存','keepItem()')}${btn('削除','del()',i===undefined)}`,cards)}
-function keepItem(){const c=E.c;['name','type','eff','arg','trig','desc'].forEach(k=>c[k]=$('#'+k).value.trim());c.cost=Math.max(0,+$('#cost').value||0);c.value=+$('#value').value||0;c.grave=$('#gr').checked;if(!c.name)return alert('名前を入れてください');record(c);D.cards[E.i??D.cards.length]=c;D.dirty[c.id]=1;save();cards();sync()}
-function edit(i){if(D.cards[i]?.type)return editItem(i);E={i,c:structuredClone(D.cards[i]||norm(mk('c'+Date.now(),'','男子','陰キャ','帰宅部','文系','攻撃',10,{国語:3},'数学')))};form()}
-const fxPick=w=>{if(w==='反撃'||w==='身代わり')$('#when').value='常時';if(w==='身代わり')$('#who').value='味方全員'};
-function form(){const c=E.c,f=c.fx,fl=fxList(f);
- const sl=(l,k,a,v=c[k])=>`<label>${l} <select id="${k}">${opts(a,v)}</select></label>`,inp=(l,k,v)=>`<label>${l} <input id="${k}" value="${esc(v)}"></label>`;
- view(`<h2>キャラクター${E.i===undefined?'作成':'編集'}</h2>${inp('名前','name',c.name)}${inp('コスト','cost',c.cost)}${inp('HP','hp',c.hp)}${sl('役割','role',['攻撃','回復'])}${sl('種類','kind',['生徒','先生'])}${sl('性別','gender',['男子','女子','その他'])}${sl('タイプ','vibe',['陰キャ','陽キャ'])}${sl('部活','club',['運動部','文化部','帰宅部'])}${sl('文理','stream',['文系','理系'])}<h3>弱点（複数可）</h3>${[...SUBJ,...ATTR].map(w=>`<label style="display:inline-block;margin-right:8px"><input type="checkbox" name="wk" value="${w}" ${c.weak.includes(w)?'checked':''}>${w}</label>`).join('')}<label>キャラ説明<textarea id="desc" rows="5">${esc(c.desc)}</textarea></label>
- <h3>特殊効果</h3><label><input type="checkbox" id="haste" ${c.haste?'checked':''}>速攻（出したターンから行動できる）</label><label><input type="checkbox" id="hasct" ${c.counter?'checked':''} onchange="$('#ctbox').hidden=!this.checked">反撃（攻撃されたらダメージを返す）</label><div id="ctbox" ${c.counter?'':'hidden'}><label>反撃ダメージ <input id="ctv" type="number" min="1" value="${c.counter||2}"></label></div><label><input type="checkbox" id="hascv" ${c.cover?'checked':''} onchange="$('#cvbox').hidden=!this.checked">身代わり（味方への攻撃を代わりに受ける）</label><div id="cvbox" ${c.cover?'':'hidden'}><p>守る相手の属性（未選択は全部）</p>${[...new Set([...ATTR,...c.coverF||[]])].map(x=>`<label style="display:inline-block;margin-right:8px"><input type="checkbox" name="cvf" value="${esc(x)}" ${(c.coverF||[]).includes(x)?'checked':''}>${esc(x)}</label>`).join('')}</div><label><input type="checkbox" id="hasfx" ${f.when!=='なし'?'checked':''} onchange="$('#fxbox').hidden=!this.checked">新しい特殊効果を追加</label><div id="fxbox" ${f.when==='なし'?'hidden':''}>${inp('効果の名前','fname',f.name)}${sl('いつ','when',WHEN.slice(1),f.when)}${sl('誰に','who',WHO,f.who)}<label>何を <select id="what" onchange="fxPick(this.value)">${opts(WHAT,f.what)}</select></label>${inp('どれだけ','value',f.value)}<label>一致条件 <select id="fmode"><option value="or" ${f.fmode!=='and'?'selected':''}>どれか一致（or）</option><option value="and" ${f.fmode==='and'?'selected':''}>すべて一致（and）</option></select></label><h3>対象の属性（未選択は全部）</h3>${[...new Set([...ATTR,...SUBJ,...fl])].map(x=>`<label style="display:inline-block;margin-right:8px"><input type="checkbox" name="flt" value="${esc(x)}" ${fl.includes(x)?'checked':''}>${esc(x)}</label>`).join('')}<label>説明文<textarea id="ftext" rows="4">${esc(f.text)}</textarea></label></div>
- <h3>技</h3>${c.moves.map((m,n)=>`<div class="mvbox"><h4>技${n+1}</h4><label>名前 <input id="mn${n}" value="${esc(m.name)}"></label><label>科目 <select id="ms${n}">${opts(SUBJ,m.sub)}</select></label><label>威力 <input id="mp${n}" type="number" value="${m.pow}"></label><label>コスト <input id="mc${n}" type="number" value="${m.cost}"></label><button type="button" onclick="this.parentNode.remove()">この技を削除</button></div>`).join('')}<div id="more"></div><button type="button" onclick="addMove()">技を追加</button>
- <h3>専用技</h3>${sl('種類','skind',SP,c.sp.kind)}${inp('技の名前','sname',c.sp.name)}${inp('コスト','scost',c.sp.cost)}${inp('ダメージ量（追加ダメージ）','svalue',c.sp.value)}${sl('対象（状態・イベント・耐性の相手）','sarg',['眠り','毒',...D.events.map(e=>e.name),...SUBJ,...ATTR],c.sp.arg)}<label>説明文（空欄は自動）<textarea id="stext" rows="4">${esc(c.sp.text)}</textarea></label>
- <label>写真 <input type="file" accept="image/*" onchange="photo(this)"></label>${btn('保存','keep()')}${btn('削除','del()',E.i===undefined)}`,cards)}
-async function crop(el,W,H){const img=await createImageBitmap(el.files[0]);el.value='';return new Promise(done=>{const d=document.createElement('div');d.id='crop';d.innerHTML=`<p>指で動かして位置を合わせます</p><canvas width="${W}" height="${H}" style="width:${W}px"></canvas><input type="range" min="1" max="4" step="0.01" value="1"><div><button>決定</button><button>やめる</button></div>`;document.body.append(d);
- const c=d.querySelector('canvas'),g=c.getContext('2d'),z=d.querySelector('input'),base=Math.max(W/img.width,H/img.height);let x=0,y=0,last=null;
- const draw=()=>{const k=base*z.value,w=img.width*k,h=img.height*k,mx=(w-W)/2,my=(h-H)/2;x=Math.max(-mx,Math.min(mx,x));y=Math.max(-my,Math.min(my,y));g.drawImage(img,x-mx,y-my,w,h)};draw();z.oninput=draw;
- c.onpointerdown=e=>{last=e;c.setPointerCapture(e.pointerId)};c.onpointerup=()=>last=null;c.onpointermove=e=>{if(!last)return;const r=W/c.clientWidth;x+=(e.clientX-last.clientX)*r;y+=(e.clientY-last.clientY)*r;last=e;draw()};
- const [ok,no]=d.querySelectorAll('button');ok.onclick=()=>{d.remove();done(c.toDataURL('image/jpeg',.75))};no.onclick=()=>{d.remove();done(null)}})}
-async function photo(el){const u=await crop(el,320,200);if(u)E.c.photo=u}
-function read(){E.c.counter=$('#hasct').checked?Math.max(1,+$('#ctv').value||1):0;E.c.cover=$('#hascv').checked;E.c.coverF=[...document.querySelectorAll('[name=cvf]:checked')].map(x=>x.value);E.c.haste=$('#haste').checked;const c=E.c,g=k=>$('#'+k).value.trim();['name','kind','gender','vibe','club','stream','role','desc'].forEach(k=>c[k]=g(k));c.cost=Math.max(0,+g('cost')||0);c.hp=+g('hp')||1;
- c.moves=[...document.querySelectorAll('.mvbox')].map(b=>{const q=k=>b.querySelector(`[id^=${k}]`).value.trim();return{name:q('mn'),sub:q('ms'),pow:+q('mp')||0,cost:Math.max(0,+q('mc')||0)}});
- ['when','who','what','fmode'].forEach(k=>c.fx[k]=g(k));c.fx.filters=[...document.querySelectorAll('[name=flt]:checked')].map(x=>x.value);c.fx.filter=c.fx.filters.join(',');c.fx.name=g('fname');c.fx.text=g('ftext');c.fx.value=+g('value')||0;if(!$('#hasfx').checked)c.fx.when='なし';c.weak=[...document.querySelectorAll('[name=wk]:checked')].map(x=>x.value);
- c.sp={kind:g('skind'),name:g('sname'),cost:Math.max(0,+g('scost')||0),value:+g('svalue')||0,arg:g('sarg'),text:g('stext')}}
-function keep(){read();const c=E.c,p=c.sp,ok={状態付与:['眠り','毒'],盤面変化:D.events.map(e=>e.name),耐性:[...SUBJ,...ATTR]}[p.kind];if(ok&&!ok.includes(p.arg))return alert('専用技の「対象」を、種類に合うものにしてください');c.moves=c.moves.filter(m=>m.name);if(!c.name||!c.moves.length)return alert('カード名と、技を1つ以上入れてください');
- record(c);D.cards[E.i??D.cards.length]=c;D.dirty[c.id]=1;save();cards();sync()}
-function del(){if(confirm(D.room?'全員のカードから削除されます。よいですか？':'削除しますか？')){D.dirty[D.cards[E.i].id]=1;D.cards.splice(E.i,1);save();cards();sync()}}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const yen = v => `<span class="${v<0?'neg':''}">${v.toLocaleString('ja-JP')}円</span>`;
+const typeOf = n => data.accounts.find(a => a.name === n)?.type;
+const names = t => data.accounts.filter(a => t.includes(a.type)).map(a => a.name);
+const today = new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 
-// デッキ
-function deck(p=0){view(`<h2>デッキ</h2>${D.room?'':btn('プレイヤー1','deck(0)')+btn('プレイヤー2','deck(1)')}<h3 id="cnt">プレイヤー${p+1}：${count(p)} / ${R().deck}枚（同じカードは${R().copies}枚まで）</h3>${btn('このデッキを保存',`saveDeck(${p})`)}${Object.entries(savedOf()).map(([k,d])=>btn('呼び出す：'+esc(d.name),`useDeck(${p},'${esc(k)}')`)).join('')}<div class="row">${D.cards.filter(c=>!(D.room&&c.pending)).map(c=>`<div style="text-align:center">${face(c)}<br><input type="number" style="width:70px" min="0" max="${R().copies}" value="${D.decks[p][c.id]||0}" onchange="setCopies(${p},'${esc(c.id)}',this)"></div>`).join('')}</div>`)}
+function save() {
+  if (canSave) setTimeout(() => window.onLocalSave?.());
+  $('msg').textContent = persist() ? '' : 'このブラウザには保存できません。バックアップを保存してください。';
+  window.kakeibo.onChange();
+}
 
-// 設定
-const NAMES={hp:'プレイヤーHP',hand:'最初の手札',field:'場の上限',plays:'1ターンに出せるキャラの枚数',every:'何番ごとにイベント',weak:'弱点の倍率',many:'HPが減り始める科目数',penalty:'減るHP',copies:'同じカードの上限',maxCost:'コストの上限',deck:'1デッキの枚数',approve:'カードの承認制（1で有効、0で無効）',rate:'承認に必要な賛成の割合（%）'};
-function settings(){view(`<h2>ルール</h2>${Object.entries(NAMES).map(([k,n])=>`<label>${n} <input type="number" step="any" value="${R()[k]}" onchange="R()['${k}']=Math.max(${k==='every'?1:0},+this.value);save()"></label>`).join('')}
- <h2>イベント</h2><p>名前／対象（全員・属性・科目）／攻撃+／HP増減</p>${D.events.map((e,i)=>`<div>${['name','cond','atk','hp'].map(k=>`<input size="${k==='name'?10:4}" value="${esc(e[k])}" onchange="D.events[${i}].${k}=${k==='atk'||k==='hp'?'+this.value':'this.value'};save()">`).join('')}${btn('削除',`D.events.splice(${i},1);save();settings()`)}</div>`).join('')}${btn('イベントを追加',"D.events.push(ev('新イベント','全員'));save();settings()")}
- ${D.room?btn('このルールとイベントを部屋に保存','saveConf()'):''}${btn('ルールを初期設定に戻す','resetRules()')}<h2>データ</h2>${btn('ファイルに書き出す','out()')}<label>読み込む <input type="file" accept=".json" onchange="load(this)"></label>`)}
-function out(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='classbattle-data.json';a.click()}
-async function load(el){try{const d=JSON.parse(await el.files[0].text());if(!d.rules||!d.cards||!d.decks||!d.events)throw 0;D=d;D.cards.forEach(norm);D.dirty=D.dirty||{};D.rules={...DEF.rules,...D.rules};migrateStore();save();alert('読み込みました')}catch(e){alert('このゲームのデータファイルを選んでください')}}
-// 追加機能
-async function beat(){if(!D.room||!U||document.hidden)return;try{await rawFetch(`${DB}/rooms/${D.room}/seen/${U.uid}.json?auth=${await token()}`,{method:'PUT',body:'{".sv":"timestamp"}'});if($('#roster'))roster()}catch(e){}}
-setInterval(beat,20000);document.addEventListener('visibilitychange',beat);
-const dieDir=i=>i===(G.online?Math.max(0,seat()):G.turn)?'die':'die up';
-function showGrave(i){const l=G.ps[i].grave;$('#ov').innerHTML=`<div class="mid gl"><h3>墓地 ${l.length}</h3><div class="row">${l.map(c=>face({...c,cur:c.hp,boost:0,sleep:0,poison:0})).join('')||'<p>ありません。</p>'}</div><p>${btn('閉じる','hide()')}</p></div>`;$('#ov').hidden=false}
-function mulligan(p){view(`<div id="mull"><h2>引き直し</h2><p>山札に戻すカードを選んでください。</p><div class="row">${p.hand.map((c,i)=>`<div style="text-align:center">${face(c)}<br><label><input type="checkbox" name="mu" value="${i}">戻す</label></div>`).join('')}</div>${btn('決定','redraw()')}</div>`)}
-function redraw(){const p=me(),pick=[...document.querySelectorAll('[name=mu]:checked')].map(x=>+x.value),ret=p.hand.filter((c,i)=>pick.includes(i));p.hand=p.hand.filter((c,i)=>!pick.includes(i));p.deck.push(...ret);shuffle(p.deck);draw(p,ret.length);p.mull=false;draw(p);board();anim('ドロー！')}
-let had=false;
-function setCopies(p,id,el){const n=Math.max(0,Math.min(R().copies,Math.floor(+el.value)||0));el.value=n;D.decks[p][id]=n;save();$('#cnt').textContent=`プレイヤー${p+1}：${count(p)} / ${R().deck}枚（同じカードは${R().copies}枚まで）`}
-async function dissolve(){if(!confirm('対戦を解散しますか？'))return;if(!G?.online){G=null;return offline()}try{await db(`rooms/${D.room}/live`,'DELETE');G=null;last='';had=false;seats={};lobby()}catch(e){fail(e)}}
-async function roster(){const id=D.room;try{const[m,i,seen]=await Promise.all([db(`rooms/${id}/members`),db(`rooms/${id}/data/icons`),db(`rooms/${id}/seen`).catch(()=>null)]),el=$('#roster'),now=seen?.[U.uid];if(el&&D.room===id)el.innerHTML=Object.entries(m||{}).map(([u,n])=>`<p>${avatar(i?.[u],n)} ${esc(n)}${u===D.owner?' <b>（部屋主）</b>':''} ${now?`<span>${u===U.uid||now-(seen[u]||0)<50000?'🟢オンライン':'⚪オフライン'}</span>`:''}</p>`).join('')}catch(e){}}
-let busy=0,spinT=null;const rawFetch=window.fetch.bind(window);
-window.fetch=async(...a)=>{if(!busy++)spinT=setTimeout(()=>$('#spin').hidden=false,200);try{return await rawFetch(...a)}finally{if(!--busy){clearTimeout(spinT);$('#spin').hidden=true}}};
-async function dropRoom(){const id=D.room;if(!confirm('この部屋を削除しますか？全員が使えなくなり、元に戻せません。'))return;try{await db(`rooms/${id}`,'DELETE');await db(`users/${U.uid}/rooms/${id}`,'DELETE');exitRoom();online()}catch(e){fail(e)}}
-const forget=id=>db(`users/${U.uid}/rooms/${id}`,'DELETE').then(online,fail);
-function addMove(){const n=E.c.moves.push({name:'',sub:'国語',pow:1,cost:1})-1;$('#more').insertAdjacentHTML('beforeend',`<div class="mvbox"><h4>技${n+1}</h4><label>名前 <input id="mn${n}"></label><label>科目 <select id="ms${n}">${opts(SUBJ,'国語')}</select></label><label>威力 <input id="mp${n}" type="number" value="1"></label><label>コスト <input id="mc${n}" type="number" value="1"></label><button type="button" onclick="this.parentNode.remove()">この技を削除</button></div>`);$('#mn'+n).focus()}
-function aura(c,what){if(!G)return 0;let sum=0;G.ps.forEach((p,i)=>p.field.forEach(src=>{const f=src.fx,o=G.ps[1-i].field;if(f.when!=='常時'||f.what!==what||!matchFx(c,f))return;if(f.who==='自分'?src===c:f.who==='味方全員'?p.field.includes(c):f.who==='相手全員'?o.includes(c):f.who==='相手1体'&&o[0]===c)sum+=+f.value}));return sum}
-async function vote(id,v){const c=D.cards.find(c=>c.id===id);try{await db(`rooms/${D.room}/data/votes/${id}/${U.uid}`,'PUT',{rev:c.rev,v});await sync();hide();cards()}catch(e){fail(e)}}
-function resetRules(){if(!confirm('ルールとイベントを初期設定に戻しますか？'))return;D.rules={...DEF.rules};D.events=structuredClone(DEF.events);save();settings()}
-// アカウント
-function theme(t){if(t)localStorage.cbt=t;document.body.className=localStorage.cbt||''}
-function record(c){if(D.room){c.rev=Date.now();c.pending=!!R().approve}if(E.i===undefined)c.by=meId();if(c.by!==meId())return;madeOf()[c.id]=c;if(U)db(`users/${U.uid}/made/${c.id}`,'PUT',JSON.stringify(c)).catch(fail)}
-async function loadMine(){if(!U)return;try{const d=await db(`users/${U.uid}`)||{};const mb={};for(const x of Object.values(d.made||{})){const c=norm(JSON.parse(x));mb[c.id]=c}D.madeBy[U.uid]=mb;D.savedBy[U.uid]=d.decks||{};save()}catch(e){fail(e)}}
-function account(){view(`<h2>設定・記録</h2>${langSel()}${U?`<div class="who">${avatar(U.icon,U.name)}</div><label>アイコンを編集 <input type="file" accept="image/*" onchange="setIcon(this)"></label><label>アカウント名 <input id="nn" value="${esc(U.name)}"></label>${btn('名前を変更','rename()')}${U.email?btn('パスワードを再設定','resetPw(U.email)'):''}`:''}<h3>テーマ</h3>${btn('ダーク',"theme('dark')")}${btn('ライト',"theme('light')")}<h3>記録</h3>${btn('追加したカード','myCards()')}${btn('保存したデッキ','myDecks()')}<h3>その他</h3>${btn('評価','review()')}${btn('利用規約','terms()')}${U?btn('ログアウト','logout()'):btn('ログイン・新規登録','loginView()')}`,home)}
-async function rename(){const n=$('#nn').value.trim();if(!n)return;try{await db(`users/${U.uid}/name`,'PUT',n);U.name=n;localStorage.cbu=JSON.stringify(U);account()}catch(e){fail(e)}}
-async function myCards(){await loadMine();const mine=Object.values(madeOf()).filter(c=>c.by===meId());view(`<h2>追加したカード</h2><div class="row">${mine.map(c=>face(c)).join('')||'<p>まだありません。</p>'}</div>`,account)}
-function saveDeck(p){if(!count(p))return alert('カードを入れてください');const name=prompt('デッキの名前');if(!name)return;const k='k'+Date.now(),list=Object.entries(D.decks[p]).map(([id,n])=>[D.cards.find(c=>c.id===id)?.name,n]).filter(x=>x[0]&&x[1]),d={name,ids:JSON.stringify(D.decks[p]),list:JSON.stringify(list)};savedOf()[k]=d;save();if(U)db(`users/${U.uid}/decks/${k}`,'PUT',d).catch(fail);deck(p)}
-function useDeck(p,k){const s=savedOf()[k];if(!s)return;D.decks[p]=JSON.parse(s.ids);save();deck(p)}
-async function myDecks(){await loadMine();view(`<h2>保存したデッキ</h2>${Object.entries(savedOf()).map(([k,d])=>`<h3>${esc(d.name)}</h3><p>${JSON.parse(d.list).map(([n,q])=>esc(n)+'×'+(+q)).join('、')}</p>${btn('削除',`dropDeck('${esc(k)}')`)}`).join('')||'<p>デッキ画面の「このデッキを保存」で追加できます。</p>'}`,account)}
-async function dropDeck(k){if(!confirm('削除しますか？'))return;try{if(U)await db(`users/${U.uid}/decks/${k}`,'DELETE');delete savedOf()[k];save();myDecks()}catch(e){fail(e)}}
-async function review(){if(!U)return alert('評価するにはログインしてください');try{const r=await db('reviews')||{};view(`<h2>評価</h2><label>星 <select id="st">${opts(['★★★★★','★★★★','★★★','★★','★'],r[U.uid]?.star)}</select></label><label>ひとこと <input id="cm" value="${esc(r[U.uid]?.text||'')}"></label>${btn('送る','sendReview()')}${Object.values(r).map(x=>`<p>${esc(x.star)} ${esc(x.name)}<br>${esc(x.text)}</p>`).join('')}`,account)}catch(e){fail(e)}}
-async function sendReview(){try{await db(`reviews/${U.uid}`,'PUT',{name:U.name,star:$('#st').value,text:$('#cm').value.trim()});review()}catch(e){fail(e)}}
-const terms=()=>view(`<h2>利用規約</h2>${['このゲームは招待された身内だけで遊びます。','実在の人の名前や写真は、本人の了解を取ってから登録します。','本人から頼まれたら、そのカードはすぐに直すか削除します。','いやがらせや、本人が傷つく内容は書きません。','カードの画像、招待コード、データは外部に公開しません。'].map(t=>`<p>・${t}</p>`).join('')}`,account);
-const showRules=settings;settings=()=>{showRules();if(D.room&&!D.isOwner){document.querySelectorAll('#app input,#app button').forEach(e=>e.disabled=true);$('#app').insertAdjacentHTML('afterbegin','<p>ルールを変更できるのは部屋主だけです。</p>')}};
-theme();
-$('#nav').innerHTML=`<button id="bk" aria-label="戻る" onclick="UP&&UP()">←</button><button aria-label="ホーム" onclick="home()"><svg width="24" height="24" viewBox="0 0 24 24" fill="#000"><path d="M12 3 2 12h3v9h5v-6h4v6h5v-9h3z"/></svg></button><button id="me" onclick="account()" aria-label="設定・記録"></button>`;['home','account','offline','online','lobby','cards','deck','settings','edit','editItem','board','terms','review','myCards','myDecks','madeCards','savedDecks','loginView'].forEach(n=>{const f=window[n];if(typeof f!=='function')return;window[n]=(...a)=>{try{sessionStorage.cbs=JSON.stringify({n,a})}catch(e){}const r=f(...a);if(n==='lobby'){roster();beat()}return r}});
-addEventListener('pagehide',()=>{try{if(G&&!G.online)sessionStorage.cbg=ser();else sessionStorage.removeItem('cbg')}catch(e){}});
-async function restore(){let at={},g=null;try{at=JSON.parse(sessionStorage.cbs||'{}');g=sessionStorage.cbg}catch(e){}
- const photos=()=>JSON.parse(g,(k,v)=>{if(v&&v.id){const c=D.cards.find(c=>c.id===v.id);if(c)v.photo=c.photo}return v});
- try{if(g)G=photos();
-  if(D.room&&U&&at.n){await sync();watch();await pull();if(at.n==='board'){if(G?.online)return board();return lobby()}return window[at.n](...at.a)}
-  if(at.n==='board'&&G&&!G.online){BOARD();return}
-  if(at.n&&at.n!=='lobby'&&window[at.n]&&!D.room)return window[at.n](...at.a)}catch(e){}
- U?home():loginView()}
-function BOARD(){if(!over())view(`<h2>プレイヤー${G.turn+1}の番</h2><p>端末を渡してください。</p>${btn('手札を見る','board()')}`,offline)}
-restore();
+const typeLabel = {A:'資産',L:'負債',N:'純資産',R:'収益',E:'費用'};
+function fill(id, initial) {
+  const list = data.accounts.filter(a => !a.hidden);
+  const current = $(id).value || initial;
+  $(id).innerHTML = Object.entries(typeLabel).map(([t,label]) => `<optgroup label="${label}">${list.filter(a => a.type === t).map(a => `<option>${esc(a.name)}</option>`).join('')}</optgroup>`).join('');
+  if (list.some(a => a.name === current)) $(id).value = current;
+  resetX(id);
+}
+function resetX(id) {
+  const b = $(id + 'X'), name = $(id).value;
+  b.textContent = '×';
+  b.hidden = !name || typeOf(name) === 'N';
+  b.setAttribute('aria-label', name + 'を削除');
+}
+// 1回目は確認、2回目で削除(ダイアログは使わない)
+function remove(id) {
+  const b = $(id + 'X'), name = $(id).value;
+  if (b.textContent === '×') {
+    b.textContent = '削除する';
+    $('msg').textContent = `「${name}」を削除する場合は「削除する」を押してください。`;
+    return;
+  }
+  const i = data.accounts.findIndex(a => a.name === name);
+  const used = data.entries.some(e => e.dr === name || e.cr === name);
+  // 記帳で使った科目は、記録を残して選択肢からだけ消す
+  Object.assign(data.accounts[i], {hidden:true, at:Date.now()});
+  $('drMemo').value = $('crMemo').value = '';
+  save(); setKind();
+  if (canSave) $('msg').textContent = `「${name}」を削除しました。` + (used ? '過去の記録はBS/PLに残ります。' : '');
+}
+function setKind() {
+  fill('dr', '食費'); fill('cr', '現金');
+  setItems();
+}
+// メモ:同じ科目で同じメモは同じ勘定。全角半角や空白の違いは同一視する
+const nm = s => String(s || '').normalize('NFKC').trim().replace(/\s+/g, ' ');
+// 古い記帳の「具体的な内容」は、費用の側のメモとして扱う
+const dm = e => nm(e.dm ?? (typeOf(e.dr) === 'E' ? e.item : ''));
+const cm = e => nm(e.cm ?? (typeOf(e.cr) === 'E' ? e.item : ''));
+function setItems() {
+  for (const [id, side] of [['dr', dm], ['cr', cm]]) {
+    const name = $(id).value, mine = e => e[id] === name;
+    const used = new Set(data.entries.filter(mine).map(side).filter(Boolean));
+    $(id + 'Items').innerHTML = [...used].map(n => `<option value="${esc(n)}"></option>`).join('');
+  }
+}
+// 科目の下に、メモごとの内訳を並べる
+function subRows(name, sign, inPeriod) {
+  const t = new Map();
+  for (const e of data.entries.filter(inPeriod)) {
+    const v = e.dr === name ? e.amount : e.cr === name ? -e.amount : 0;
+    if (!v) continue;
+    const k = e.dr === name ? dm(e) : cm(e);
+    t.set(k, (t.get(k) || 0) + v * sign);
+  }
+  const rows = [...t].filter(([,v]) => v).sort((a,b) => (a[0] === '') - (b[0] === ''));
+  if (rows.every(([k]) => !k)) return '';
+  return rows.map(([k,v]) => `<tr class="sub"><td>${esc(k || '(メモなし)')}</td><td class="num">${yen(v)}</td></tr>`).join('');
+}
+const withSub = (rows, sign, f) => rows.map(r => rowsHtml([r]) + subRows(r[0], sign, f)).join('');
+function totals(filter) {
+  const t = {};
+  for (const e of data.entries.filter(filter)) {
+    t[e.dr] = (t[e.dr] || 0) + e.amount;
+    t[e.cr] = (t[e.cr] || 0) - e.amount;
+  }
+  return t;
+}
+const list = (t, type, sign) => names(type).map(n => [n, sign*(t[n]||0)]).filter(r => r[1]);
+const sum = rows => rows.reduce((s,r) => s + r[1], 0);
+const rowsHtml = rows => rows.map(([n,v]) => `<tr><td>${esc(n)}</td><td class="num">${yen(v)}</td></tr>`).join('');
+
+function render() {
+  if (!$('searchPage').hidden) renderSearch();
+  const m = $('month').value;
+  const cum = totals(e => e.date.slice(0,7) <= m);
+  const month = totals(e => e.date.slice(0,7) === m);
+
+  const assets = list(cum,'A',1), debts = list(cum,'L',-1), capital = list(cum,'N',-1);
+  const profit = -sum(list(cum,'RE',1));
+  if (profit) capital.push(['累積の利益', profit]);
+  const inBS = e => monthOf(e) <= m, inMonth = e => monthOf(e) === m;
+  const box = (title, rows, color, sign) => `<div class="box" style="background:var(--${color});flex-grow:${Math.max(sum(rows),1)}"><b><span>${title}</span>${yen(sum(rows))}</b><table>${withSub(rows, sign, inBS)}</table></div>`;
+  $('bs').innerHTML = `<div>${box('資産',assets,'a',1)}</div><div>${box('負債',debts,'l',-1)}${box('純資産',capital,'n',-1)}</div>`;
+
+  const rev = list(month,'R',-1), exp = list(month,'E',1);
+  // 勘定式:左に費用、右に収益。利益か損失を足して左右の合計を一致させる
+  const gain = sum(rev) - sum(exp);
+  const part = (title, total, html, color) => `<div class="box" style="background:var(--${color})"><b><span>${title}</span>${yen(total)}</b><table>${html}</table></div>`;
+  const side = html => `<div>${html}<div class="total"><span>合計</span>${yen(Math.max(sum(rev), sum(exp)))}</div></div>`;
+  $('pl').innerHTML = side(part('費用', sum(exp), withSub(exp, 1, inMonth), 'l') + (gain > 0 ? part('当月の利益', gain, '', 'n') : ''))
+    + side(part('収益', sum(rev), withSub(rev, -1, inMonth), 'a') + (gain < 0 ? part('当月の損失', -gain, '', 'n') : ''));
+
+  $('bsd').textContent = `${m} 末時点`;
+  $('pld').textContent = m;
+  const es = data.entries.map((e,i) => [e,i]).filter(([e]) => e.date.startsWith(m)).sort((a,b) => b[0].date.localeCompare(a[0].date));
+  $('journal').innerHTML = es.length
+    ? '<tr><th>日付</th><th>借方</th><th>貸方</th><th class="num">金額</th></tr>' + es.map(([e,i]) =>
+      `<tr><td>${esc(e.date.slice(5))}</td><td>${esc(e.dr)}${dm(e) ? ':' + esc(dm(e)) : ''}${e.memo ? `<br><small>${esc(e.memo)}</small>` : ''}</td><td>${esc(e.cr)}${cm(e) ? ':' + esc(cm(e)) : ''}</td><td class="num">${yen(e.amount)}<br><button data-i="${i}">削除</button></td></tr>`).join('')
+    : '<tr><td>この月の記帳はまだありません。まず現金や預金の開始残高を、貸方「元入金」で登録しましょう。</td></tr>';
+}
+
+$('dr').onchange = () => { $('drMemo').value = $('msg').textContent = ''; setItems(); resetX('dr'); };
+$('cr').onchange = () => { $('crMemo').value = $('msg').textContent = ''; setItems(); resetX('cr'); };
+$('drX').onclick = () => remove('dr');
+$('crX').onclick = () => remove('cr');
+$('month').onchange = render;
+$('form').onsubmit = ev => {
+  ev.preventDefault();
+  const e = {date:$('date').value, dr:$('dr').value, cr:$('cr').value, amount:Number($('amount').value), dm:nm($('drMemo').value), cm:nm($('crMemo').value)};
+  if (!e.dr || !e.cr) return $('msg').textContent = '科目がありません。「科目の追加とデータ」で追加してください。';
+  for (const k of ['dm','cm']) if (!e[k]) delete e[k];
+  if (e.dr === e.cr) return $('msg').textContent = '異なる科目を選んでください。';
+  e.id = crypto.randomUUID();
+  data.entries.push(e);
+  $('month').value = e.date.slice(0,7);
+  $('amount').value = $('drMemo').value = $('crMemo').value = '';
+  save(); setItems(); render();
+};
+$('journal').onclick = ev => {
+  const i = ev.target.dataset.i;
+  if (i === undefined) return;
+  if (ev.target.textContent === '削除') return ev.target.textContent = '本当に削除';
+  const [x] = data.entries.splice(Number(i),1);
+  data.deleted.push({id:x.id, m:monthOf(x)}); save(); setItems(); render();
+};
+$('acc').onsubmit = ev => {
+  ev.preventDefault();
+  const name = $('name').value.trim();
+  const old = data.accounts.find(a => a.name === name);
+  const used = data.entries.some(e => e.dr === name || e.cr === name);
+  if (!name || (old && (!old.hidden || (used && old.type !== $('type').value)))) return $('msg').textContent = 'その科目名はすでにあるか、空欄です。';
+  if (old) Object.assign(old, {type:$('type').value, hidden:false, at:Date.now()});
+  else data.accounts.push({name, type:$('type').value, at:Date.now()});
+  ev.target.reset(); save(); setKind();
+};
+$('export').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], {type:'application/json'}));
+  a.download = `kakeibo-${today}.json`;
+  a.click();
+};
+$('import').onchange = async ev => {
+  try {
+    const d = JSON.parse(await ev.target.files[0].text());
+    if (!Array.isArray(d.accounts) || !Array.isArray(d.entries)) throw 0;
+    normalize(d);
+    // 削除済みの記帳を復元する場合は新しいIDにする
+    const gone = new Set(data.deleted.map(x => x.id));
+    for (const e of d.entries) if (gone.has(e.id)) e.id = crypto.randomUUID();
+    mergeData(d.accounts, d.entries, d.deleted);
+    canSave = true; save(); setKind(); render();
+  } catch { $('msg').textContent = 'このファイルは読み込めませんでした。'; }
+};
+
+$('date').value = today;
+$('month').value = today.slice(0,7);
+setKind(); render();
+
+// 検索画面:#search で表示する別画面
+// 検索用:全角半角・大文字小文字に加え、カタカナをひらがなに揃える(ラーメン = らーめん)
+const fold = s => nm(s).toLowerCase().replace(/[\u30A1-\u30F6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+const signed = (e, side) => (side === 'dr' ? 1 : -1) * ('AE'.includes(typeOf(e[side])) ? 1 : -1) * e.amount; // 科目が増えた方向をプラス
+// 検索ワードに当たる側(借方か貸方)を返す。両側なら費用・収益の側を優先する
+function matchSide(e, key) {
+  const note = fold(e.memo || '').includes(key);
+  const hit = sd => note || fold(e[sd]).includes(key) || fold(sd === 'dr' ? dm(e) : cm(e)).includes(key);
+  const sides = ['dr','cr'].filter(hit);
+  return sides.find(sd => 'ER'.includes(typeOf(e[sd]) || '-')) || sides[0];
+}
+function renderSearch() {
+  const terms = [], seen = new Set();
+  for (const raw of $('sq').value.split(/[\s,、，]+/)) {
+    const t = raw.replace(/[「」『』"]/g, '').trim(), k = fold(t);
+    if (k && !seen.has(k)) { seen.add(k); terms.push({t, k}); }
+  }
+  if (!terms.length) return $('sres').innerHTML = '<section><small>検索ワードを入力すると、合計と仕訳が表示されます。</small></section>';
+  const from = $('sfrom').value, to = $('sto').value;
+  const es = data.entries.filter(e => (!from || monthOf(e) >= from) && (!to || monthOf(e) <= to));
+  const hits = new Map(), per = [];
+  for (const {t, k} of terms) {
+    let n = 0, sum = 0;
+    for (const e of es) {
+      const sd = matchSide(e, k);
+      if (!sd) continue;
+      n++; sum += signed(e, sd);
+      if (!hits.has(e.id)) hits.set(e.id, {e, sd, words:[]});
+      hits.get(e.id).words.push(t);
+    }
+    per.push({t, n, sum});
+  }
+  const rows = [...hits.values()].sort((a,b) => b.e.date.localeCompare(a.e.date));
+  const total = rows.reduce((s,r) => s + signed(r.e, r.sd), 0);
+  $('sres').innerHTML = `<section><h2>合計</h2><table>
+    ${per.map(p => `<tr><td>「${esc(p.t)}」 <small>${p.n}件</small></td><td class="num">${yen(p.sum)}</td></tr>`).join('')}
+    <tr><th>合計 <small>${rows.length}件</small></th><th class="num">${yen(total)}</th></tr></table>
+    <small>金額は、その科目が増えた方向をプラスで表します(食費なら使った額、給与なら受け取った額)。借方と貸方が逆の記帳(取り消し)は差し引きされます。複数のワードに当たる記帳は、合計では1回だけ数えます。</small></section>
+    <section><h2>仕訳 <small>${rows.length}件</small></h2><div class="scroll"><table>
+    ${rows.length ? '<tr><th>日付</th><th>借方</th><th>貸方</th><th class="num">金額</th></tr>' + rows.map(({e,words}) =>
+      `<tr><td>${esc(e.date.slice(2))}</td><td>${esc(e.dr)}${dm(e) ? ':' + esc(dm(e)) : ''}${e.memo ? `<br><small>${esc(e.memo)}</small>` : ''}</td><td>${esc(e.cr)}${cm(e) ? ':' + esc(cm(e)) : ''}</td><td class="num">${yen(e.amount)}</td></tr>`).join('') : '<tr><td>当てはまる記帳はありません。</td></tr>'}
+    </table></div></section>`;
+}
+function route() {
+  const h = location.hash;
+  $('home').hidden = h === '#search' || h === '#photos';
+  $('searchPage').hidden = h !== '#search';
+  $('photosPage').hidden = h !== '#photos';
+  if (h === '#search') renderSearch();
+  if (h === '#search' || h === '#photos') window.scrollTo(0, 0);
+}
+for (const id of ['sq','sfrom','sto']) $(id).oninput = renderSearch;
+$('sform').onsubmit = ev => ev.preventDefault();
+// 画面の切り替え:hashchangeが届かない環境(プレビューなど)でも動くよう、直接route()も呼ぶ
+for (const b of document.querySelectorAll('.back')) b.onclick = ev => { ev.preventDefault(); location.hash = ''; route(); };
+for (const id of ['goSearch','goPhotos']) $(id).onclick = () => setTimeout(route, 0);
+window.addEventListener('hashchange', route);
+window.addEventListener('popstate', route);
+route();
+
+// インストール対応
+let prompter;
+window.addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); prompter = ev; $('install').hidden = false; });
+$('install').onclick = async () => { await prompter.prompt(); $('install').hidden = true; };
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
-<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="photos.js"></script>
+<script src="sync.js"></script>
+</body>
+</html>
