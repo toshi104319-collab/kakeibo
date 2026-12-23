@@ -1,12 +1,3 @@
-const CACHE = 'kakeibo-app-v14';
-const FILES = ['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','photos.js','sync.js','config.js'];
-self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
-// 通信できれば最新版、オフラインなら保存済みを使う
-self.addEventListener('fetch', e => {
-  const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || (u.origin !== location.origin)) return;
-  e.respondWith(fetch(e.request).then(r => {
-    if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
-    return r;
-  }).catch(() => caches.match(e.request)));
-});
+const C='cb-v18';
+self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.json','icon.png']))));
+self.addEventListener('fetch',e=>e.request.method==='GET'&&e.request.url.startsWith(location.origin)&&e.respondWith(fetch(e.request).then(r=>{const x=r.clone();caches.open(C).then(c=>c.put(e.request,x));return r}).catch(()=>caches.match(e.request))));
